@@ -12,6 +12,7 @@ Reglamento de **CHIN**, un juego de cartas para dos jugadores creado por xBRUCAP
 - TODAS las tipografias deben de ser sacadas de https://fonts.google.com y deben de ser variables predefinidas en el root del CSS.
 - TODOS los iconos utilizados deben de ser sacados de https://fonts.google.com/icons.
 - Cada vez que modifiques el Indes.html cambiale la verion y la fecha en el footer
+  (la misma versión web va en el footer de `marcador.html`).
 
 Además, los cambios muy grandes o arriesgados se consultan antes de hacerlos.
 
@@ -21,7 +22,9 @@ Además, los cambios muy grandes o arriesgados se consultan antes de hacerlos.
 |---|---|
 | `index.html` | Contenido, dibujos SVG de las cartas y etiquetas para compartir |
 | `styles.css` | Todos los estilos; las variables de color y tipografía están en `:root` |
-| `script.js` | Animaciones e interfaz |
+| `script.js` | Animaciones e interfaz del reglamento |
+| `marcador.html`, `marcador.js` | El marcador, en su propia página: tipo de partida, apuestas, festejos e historial |
+| `comun.js` | Lo que comparten las dos páginas (dibujo, `chipStack()`, tema, campos de números, sin internet). Se carga antes que los otros dos |
 | `compartir.png` | Imagen de 1200×630 que aparece al compartir el enlace. Se dibujó con las funciones de `script.js`; si se rehace, subir el `?v=` de `og:image` |
 | `sw.js` | Guarda la web en el dispositivo para usarla sin internet |
 | `manifest.webmanifest` | La web es una app instalable (PWA). Sus colores son copias de `--c-bg` oscuro (excepción aprobada: ahí no hay variables CSS) |
@@ -48,15 +51,15 @@ En orden: etiquetas para compartir → `<defs>` SVG (cartas, palos, figuras, man
 - **Animaciones:** cada `<figure class="scene" data-scene="x" data-note="pie">` se monta con `SCENES.x`, que devuelve `{ size: [ancho, alto], reset(), steps: [[ms, explicación, acción]] }`. El motor (`mount`) recorre los pasos, funde a transparente, llama a `reset()` sin transiciones y repite. Solo avanzan las escenas visibles.
 - **Ayudas propias de la web** (no están en el PDF): calculadora de MITI, buscador general (barra fija bajo el header) y de situaciones, escalera que se puede tocar, animación del pago de un CHIN, partida de ejemplo con pilas de fichas, marcador para partidas reales, enlaces en las palabras clave, impresión de la chuleta y botón «Instalar app».
 - **Lo fijo de arriba** mide `--top-h` (header + barra del buscador): usar esa variable, no `--bar-h`, para lo que tenga que quedar debajo.
-- **Fichas apiladas:** `chipStack()` las dibuja planas (rectángulos redondeados) para la partida de ejemplo y el marcador; con ritmo 0 no anima.
-- **Marcador animado:** `renderGame(from)` anima desde las fichas anteriores; el resto (cartel, tarjetas, festejo) está en `showRound` / `showEnd` y en «Animaciones del marcador» de `styles.css`.
+- **Fichas apiladas:** `chipStack()` las dibuja planas (rectángulos redondeados con marcas verticales) para la partida de ejemplo y el marcador; con ritmo 0 no anima.
+- **Marcador** (`marcador.js`): `renderGame(from)` anima desde las fichas anteriores. El festejo es `celebrate()` (la copa solo en el de la partida; las fichas caen al cerrarlo). Cada jugador lleva su clase `p-blue/p-red/p-green`: `--pc` es su color de ficha y `--pt` el de texto; los datos suyos usan esas variables. All in naranja; con apuesta 0, rojo. Cada ronda del historial guarda las fichas de los dos (`chips`) y lo que ganó el ganador (`gain`, que se dibuja con fichas en miniatura). El que pierde se ve todo gris (`p-gray`, `--c-chip-gray`): en el historial y al terminar la partida. Los datos llevan su ícono; las fichas en miniatura (`mini()`, `.mchip`) reemplazan a los círculos de color.
 - **Palabras clave:** se enlazan solas a partir de la lista `TERMS` de `script.js`. Cuando «CHIN» es el nombre del juego (no la jugada), envolverlo en `<span class="no-term">`.
 - **Controles:** nada con aspecto del navegador. Menús con `dropdown()`, números con `.stepper` + `.num-in`, ayudas con `data-tip` (no `title`).
 
 ## Publicación y rendimiento
 
 - Dirección (confirmada): https://xbrucapoo.github.io/CHIN-REGLAS/ (GitHub Pages). `og:url`, `og:image` y `canonical` la llevan completa: si cambia, actualizarlas.
-- Al modificar `styles.css` o `script.js`, subir el `?v=` de sus enlaces en `index.html`.
+- Al modificar `styles.css` o un `.js`, subir el `?v=` de sus enlaces en `index.html` y en `marcador.html`.
 - Las escenas se montan de a una y las mueve un reloj (`setInterval`), no `requestAnimationFrame`: redibujar en cada fotograma gastaba mucha CPU.
 - La velocidad base de las escenas es `SPEED` en `script.js` (hoy 1,25); las transiciones de `styles.css` ya están divididas por ese número. La que elige el lector llega al CSS como `--vel`: las transiciones y retardos nuevos de una escena deben dividirse por ella.
 - Los botones Anterior y Siguiente saltan a un paso rehaciendo los anteriores desde `reset()`: un paso no puede depender de nada que `reset()` no restablezca. No hay barra de avance (se quitó a pedido).

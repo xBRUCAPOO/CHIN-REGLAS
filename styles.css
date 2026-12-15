@@ -29,6 +29,10 @@
   --c-orange-line: light-dark(#ffcb8f, #6b4a1e);
   --c-shadow: light-dark(rgba(20, 24, 29, .14), rgba(0, 0, 0, .55));
   --c-veil: rgba(0, 0, 0, .45);
+  /* Texto de cada color de ficha: más oscuro en el tema claro para que se lea sobre blanco */
+  --c-ink-blue: light-dark(#0f78ab, #7cccf0);
+  --c-ink-red: light-dark(#c24141, #f7aaaa);
+  --c-ink-green: light-dark(#2b7f47, #a9dfb6);
 
   /* Las cartas se ven como cartas reales en los dos temas */
   --c-card-face: light-dark(#ffffff, #eef2f6);
@@ -43,11 +47,15 @@
   --c-chip-blue: #7cccf0;
   --c-chip-white: #ffffff;
   --c-chip-black: #14181d;
+  /* Gris del jugador que perdió (ficha y borde): todo lo suyo pasa a este color */
+  --c-chip-gray: #aeb6bd;
 
   --bar-h: 64px;                                /* header */
   --search-h: 56px;                             /* barra del buscador, fija debajo */
   --top-h: calc(var(--bar-h) + var(--search-h)); /* todo lo fijo de arriba */
 }
+/* El marcador no tiene barra de buscador */
+:root.pag-marcador { --search-h: 0px; }
 /* El switch fuerza un tema; sin elección manda el del sistema */
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"]  { color-scheme: dark; }
@@ -281,7 +289,7 @@ svg text.lbl, svg text.title, svg text.big, svg text.pill-t, svg text.ic, svg te
 .slot { fill: none; stroke: var(--c-line); stroke-width: 1.5; stroke-dasharray: 5 4; }
 /* Fichas planas apiladas (partida de ejemplo y marcador). El borde hace ver las blancas en el tema claro
    y las negras en el oscuro */
-.coin { stroke: var(--c-muted); stroke-width: .8; }
+.coin-edge { fill: none; stroke: var(--c-muted); stroke-width: .8; }
 .coin-t { font: 12px var(--font-title); fill: var(--c-chip-white); text-anchor: middle; }
 .goal { stroke: var(--c-accent); stroke-width: 1.5; stroke-dasharray: 7 6; }
 .floor { stroke: var(--c-line); stroke-width: 2; }
@@ -362,17 +370,17 @@ svg text.lbl, svg text.title, svg text.big, svg text.pill-t, svg text.ic, svg te
 .score-player.allin { border-color: var(--c-orange); }
 .score-player.allin::after { content: ''; position: absolute; inset: -1px; border-radius: 12px; pointer-events: none; animation: allin .8s ease-in-out infinite alternate; }
 .score-player.allin .stamp { display: block; animation: stamp .45s cubic-bezier(.2, 1.5, .4, 1) both; }
-.score-player.champ { border-color: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent); }
-.score-player h4 .ms { color: var(--c-accent); vertical-align: -5px; display: inline-block; animation: stamp .6s .5s cubic-bezier(.2, 1.5, .4, 1) both; }
-.score-player.out { opacity: .55; }
+.score-player h4 .ms { vertical-align: -5px; display: inline-block; animation: stamp .6s .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+.score-player.out { opacity: .8; }
 .score-player.won { animation: won .9s ease; }
 .score-player.lost { animation: lost .6s .35s ease; }
 .score-players.rewind { animation: rewind .5s cubic-bezier(.2, .8, .2, 1); }
 .score-status.in { animation: rise .4s ease both; }
 .score-status.warn, .stepper.warn { animation: lost .5s ease; }
 .score .row-in { animation: rise .5s .3s ease both; }
-.num-in.bump { animation: bump .25s ease; }
-.swatches input:checked + .dot { animation: bump .4s ease; }
+/* El número resalta con un destello y SIN agrandarse: al crecer tapaba la mitad de los botones − y + y costaba tocarlos seguido */
+.num-in.bump { animation: num-pop .3s ease; }
+.swatches input:checked + .mchip { animation: bump .4s ease; }
 .score-confirm:not([hidden]) { animation: drop-in .25s ease; }
 .score-confirm.leaving { animation: leave .2s ease forwards; }
 /* Cambio de pantalla entre el formulario y la partida */
@@ -383,15 +391,155 @@ svg text.lbl, svg text.title, svg text.big, svg text.pill-t, svg text.ic, svg te
 /* Dibujo: temblor cuando alguien va all in y números de lo que se gana o se pierde */
 .score-chart.quake { animation: quake .5s .45s ease; }
 .float { font: 400 22px var(--font-title); text-anchor: middle; }
-.float.gain { fill: var(--c-green); }
-.float.loss { fill: var(--c-red); }
 /* Cartel central y lluvia de fichitas */
 .score-banner { position: fixed; left: 50%; top: 42%; z-index: 35; width: max-content; max-width: min(90vw, 420px); padding: 14px 26px; border: 2px solid var(--c-accent); border-radius: 18px; background: var(--c-surface); box-shadow: 0 18px 50px var(--c-shadow); text-align: center; pointer-events: none; translate: -50% -50%; animation: banner 1.9s both; }
 .score-banner b { display: block; font: 400 clamp(22px, 7vw, 32px)/1.25 var(--font-title); color: var(--c-accent); overflow-wrap: anywhere; }
 .score-banner.allin { border-color: var(--c-orange); }
 .score-banner.allin b { color: var(--c-orange); }
 .score-banner.small { animation-duration: 1.3s; }
-.score-banner.champion { animation-duration: 3.2s; }
+
+/* ---------- PÁGINA DEL MARCADOR ---------- */
+/* Colores de cada jugador: --pc (el de su ficha) para fondos y bordes y --pt para textos */
+.p-blue { --pc: var(--c-chip-blue); --pt: var(--c-ink-blue); }
+.p-red { --pc: var(--c-chip-red); --pt: var(--c-ink-red); }
+.p-green { --pc: var(--c-chip-green); --pt: var(--c-ink-green); }
+.p-tie { --pc: var(--c-accent); --pt: var(--c-accent); }
+/* El que perdió se ve todo gris (tarjeta, fichas, textos e historial) */
+.p-gray { --pc: var(--c-chip-gray); --pt: var(--c-muted); }
+/* Ficha en miniatura, DE FRENTE como la del reglamento: aro con muescas blancas, centro blanco con su marca y borde gris.
+   Toma el color del jugador (--pc) o el de --chip; la marca (--l) es la inicial del color (R, V, A), «1» en la blanca y «5» en la negra */
+.mchip { --cc: var(--chip, var(--pc, var(--c-chip-blue))); --stripe: var(--c-chip-white); display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border: 1px solid var(--c-muted); border-radius: 50%; vertical-align: -4px;
+  background-color: var(--cc);
+  background-image: radial-gradient(circle, transparent 0 82%, var(--cc) 84%),
+    radial-gradient(circle, var(--c-chip-white) 0 36%, var(--c-chip-black) 38% 43%, transparent 45%),
+    repeating-conic-gradient(from -7deg, var(--stripe) 0 14deg, transparent 14deg 45deg); }
+.mchip::after { content: var(--l, ''); color: var(--c-chip-black); font: 400 8px/1 var(--font-title); }
+.mchip.w { --chip: var(--c-chip-white); --stripe: var(--c-chip-blue); --l: '1'; }
+.mchip.k { --chip: var(--c-chip-black); --l: '5'; }
+.mchip.big { width: 26px; height: 26px; vertical-align: -8px; }
+.mchip.big::after { font-size: 11px; }
+.p-blue { --l: 'A'; }
+.p-red { --l: 'R'; }
+.p-green { --l: 'V'; }
+.p-gray { --l: ''; }
+/* Datos sueltos con su ícono: «[ficha] Fichas: 10», «[copa] Meta: 50» */
+.facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.fact { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border: 1px solid var(--c-line); border-radius: 99px; color: var(--c-ink); font-size: 13px; white-space: nowrap; }
+.fact .ms, .lbl .ms { font-size: 17px; color: var(--c-accent); }
+.lbl { display: flex; align-items: center; gap: 6px; }
+.score legend .ms { font-variant: normal; vertical-align: -4px; margin-right: 2px; color: var(--c-accent); }
+.score-player { border-color: var(--pc); }
+.score-player h4, .score-points { color: var(--pt); }
+.score-player .action.primary { background: var(--pc); border-color: var(--pc); color: var(--c-card-ink); }
+.score-player.champ { border-color: var(--pt); box-shadow: 0 0 0 3px var(--pc); }
+.score-player h4 .ms { color: var(--pt); }
+.action:active { transform: scale(.96); }
+.score-player.zero { border-color: var(--c-red); }
+.score-player.zero .stamp { background: var(--c-red); }
+.score-player.zero::after { animation-name: allin-zero; }
+.score-banner.zero { border-color: var(--c-red); }
+.score-banner.zero b { color: var(--c-red); }
+@keyframes allin-zero { from { box-shadow: 0 0 0 0 var(--c-red); } to { box-shadow: 0 0 0 5px var(--c-red-line); } }
+.score-link { display: inline-flex; }
+.solo { padding: calc(var(--top-h) + 24px) 12px 0; }
+.solo h1 { font: 400 clamp(26px, 6vw, 38px)/1.2 var(--font-title); text-align: center; margin-bottom: 8px; }
+.score h2 { font: 400 20px var(--font-title); text-align: center; margin: 6px 0 14px; }
+.mode-note { text-align: center; color: var(--c-muted); font-size: 14px; }
+/* Elegir el tipo de partida */
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.mode { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 14px; border: 1px solid var(--c-line); border-radius: 14px; background: var(--c-surface); text-align: center; cursor: pointer; transition: transform .2s, border-color .2s; }
+.mode:hover, .mode:focus-visible { border-color: var(--c-accent); transform: translateY(-4px); }
+.mode > .ms { font-size: 46px; color: var(--c-accent); }
+.mode b { font: 400 20px var(--font-title); }
+.mode .facts { flex-direction: column; align-items: center; gap: 4px; }
+.mode .fact { padding: 0; border: 0; color: var(--c-muted); font-size: 14px; }
+.score h2 .ms { font-size: 24px; vertical-align: -4px; color: var(--c-accent); margin-right: 4px; }
+.score h2 .mchip { margin-right: 8px; vertical-align: -6px; }
+/* Trofeo sobre la pila del ganador */
+.cup { font: 30px var(--font-icons); font-variation-settings: 'FILL' 1; text-anchor: middle; }
+.cup.in { transform-box: fill-box; transform-origin: center bottom; animation: cup-drop .9s .5s both; }
+/* Historial */
+.history { margin-top: 26px; border-top: 1px solid var(--c-line); padding-top: 14px; }
+.hist-scroll { overflow-x: auto; margin-bottom: 20px; }
+.hist-scroll svg { display: block; margin: 0 auto; }
+.hist-n { font: 11px var(--font-title); fill: var(--c-muted); text-anchor: middle; }
+/* Rayas verticales entre las rondas del gráfico */
+.hist-sep { stroke: var(--c-line); stroke-width: 1; stroke-dasharray: 3 4; }
+/* Cada ronda lleva el contorno del color de quien la ganó (clase p-... en el li) */
+.rounds { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.rounds li { border: 2px solid var(--pc); border-radius: 12px; padding: 10px 12px; }
+.round-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.round-head b { display: flex; align-items: center; gap: 6px; font: 400 16px var(--font-title); }
+.round-head b .ms { font-size: 20px; color: var(--pt); }
+.round-win { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--pt); overflow-wrap: anywhere; }
+.round-prize { font-size: 13px; color: var(--c-muted); margin-bottom: 6px; }
+/* Premio con fichas en miniatura: «[ficha] +7 [blanca] +1» */
+.prize { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.gain { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+.gain .mchip { width: 22px; height: 22px; vertical-align: -6px; }
+.gain .mchip::after { font-size: 9px; }
+.round-prize .gain { color: var(--c-ink); }
+.allin-note { display: inline-flex; align-items: center; gap: 4px; color: var(--c-orange); font-weight: 700; }
+.allin-note.zero { color: var(--c-red); }
+.allin-note .ms { font-size: 19px; }
+.round-player .bet-made { display: inline-flex; align-items: center; gap: 3px; }
+.round-player .bet-made .ms { font-size: 15px; }
+.score-player .tags { flex-basis: auto; }
+.round-player { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding-top: 6px; border-top: 1px dashed var(--c-line); margin-top: 6px; font-size: 13px; }
+.round-player .who { font-weight: 700; color: var(--pt); overflow-wrap: anywhere; }
+.round-player .bet-made { color: var(--c-muted); }
+.round-player .pts { margin-left: auto; font: 400 15px var(--font-title); color: var(--pt); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px 12px; flex-basis: 100%; }
+.tag { display: flex; align-items: center; gap: 5px; }
+
+/* Festejo al ganar, con el color del ganador (clase p-...): rayos, un anillo que late y un contenedor
+   con el mensaje. Solo el de la partida lleva copa */
+.pfill { fill: var(--pt); }
+.win-show { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; overflow: hidden; cursor: pointer; animation: fade .25s both; }
+.win-show::before { content: ''; position: absolute; inset: 0; background: var(--c-bg); opacity: .88; }
+.win-show.bye { animation: fade-out .35s .05s forwards; pointer-events: none; }
+.win-rays { position: absolute; left: 50%; top: 50%; width: 170vmax; height: 170vmax; translate: -50% -50%; background: repeating-conic-gradient(var(--pc) 0 7deg, transparent 7deg 20deg); -webkit-mask-image: radial-gradient(closest-side, var(--c-ink), transparent 75%); mask-image: radial-gradient(closest-side, var(--c-ink), transparent 75%); opacity: .3; animation: spin 16s linear infinite, rays-in .8s both; }
+.win-ring { position: absolute; left: 50%; top: 50%; width: 50vmin; aspect-ratio: 1; translate: -50% -50%; border: 4px solid var(--pc); border-radius: 50%; opacity: 0; animation: ring 1.6s .3s ease-out infinite; }
+.win-card { --cup: clamp(110px, 26vmin, 170px); position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(92vw, 460px); padding: 26px 22px 24px; border: 3px solid var(--pc); border-radius: 22px; background: var(--c-surface); box-shadow: 0 24px 60px var(--c-shadow); text-align: center; animation: card-in .6s cubic-bezier(.2, 1.4, .4, 1) both, card-glow 1.8s .6s ease-in-out infinite; }
+.win-show.bye .win-card { animation: card-out .3s ease forwards; }
+.win-tag { padding: 3px 14px; border-radius: 99px; background: var(--pc); color: var(--c-card-ink); font: 400 13px var(--font-title); letter-spacing: .12em; text-transform: uppercase; animation: drop-in .4s .3s both; }
+.win-card b { font: 400 clamp(26px, 7vw, 42px)/1.15 var(--font-title); color: var(--pt); overflow-wrap: anywhere; }
+.win-card b .w { display: inline-block; white-space: nowrap; }
+.win-card b .l { display: inline-block; animation: letter .55s cubic-bezier(.2, 1.7, .4, 1) both; }
+.win-chips { display: flex; gap: 5px; }
+.win-chips i { width: 26px; height: 9px; border: 1px solid var(--c-muted); border-radius: 2px; background: var(--pc); animation: chip-fall .7s calc(.6s + var(--k) * 70ms) both; }
+.win-detail { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 16px; font-size: 17px; font-weight: 500; animation: rise .4s .9s both; }
+.win-detail .gain { font-size: 20px; }
+.win-detail .gain .mchip { width: 34px; height: 34px; }
+.win-detail .gain .mchip::after { font-size: 13px; }
+.win-card small { color: var(--c-muted); animation: rise .4s 1.1s both; }
+.win-card .action { margin-top: 6px; animation: rise .4s 1.1s both; }
+.win-card .action.primary { background: var(--pc); border-color: var(--pc); color: var(--c-card-ink); }
+/* Barra de tiempo: una pista redondeada DENTRO de la tarjeta, lejos de las esquinas. Antes iba pegada al borde y, al achicarse,
+   su punta asomaba por fuera de la esquina redondeada de abajo a la izquierda */
+.win-card:has(.win-timer) { padding-bottom: 34px; }
+.win-timer { position: absolute; left: 26px; right: 26px; bottom: 14px; height: 5px; overflow: hidden; border-radius: 99px; background: var(--c-line); }
+.win-timer i { display: block; height: 100%; border-radius: 99px; background: var(--pc); transform-origin: left; animation: timer 2.3s .5s linear both; }
+.burst { position: absolute; left: 50%; top: 50%; width: 8px; height: 16px; margin: -8px 0 0 -4px; border: 1px solid var(--c-muted); border-radius: 2px; background: var(--pc); opacity: 0; animation: spark .9s ease-out both; }
+/* La copa del final de la partida cae arriba del contenedor, del color del ganador */
+.champion .win-card { margin-top: calc(var(--cup) * .62); border-width: 4px; }
+.win-cup { margin-top: calc(var(--cup) * -.62); line-height: 1; }
+.win-cup .ms { display: block; font-size: var(--cup); color: var(--pt); font-variation-settings: 'FILL' 1; transform-origin: center bottom; animation: cup-drop .9s .2s both, cup-swing 1.8s 1.1s ease-in-out infinite; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes rays-in { from { opacity: 0; transform: scale(.3); } }
+@keyframes ring { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(2.4); } }
+@keyframes card-in { from { opacity: 0; transform: translateY(70px) scale(.5) rotate(-5deg); } }
+@keyframes card-out { to { opacity: 0; transform: translateY(-30px) scale(.9); } }
+@keyframes card-glow { 50% { box-shadow: 0 24px 60px var(--c-shadow), 0 0 0 9px var(--pc); } }
+@keyframes letter { from { opacity: 0; transform: translateY(-36px) rotate(-12deg) scale(.5); } }
+@keyframes chip-fall { 0% { opacity: 0; transform: translateY(-70px) scaleY(1.6); } 55% { opacity: 1; transform: none; } 68% { transform: scale(1.2, .5); } 82% { transform: translateY(-8px) scale(.95, 1.1); } 100% { transform: none; } }
+@keyframes timer { to { transform: scaleX(0); } }
+@keyframes num-pop { 40% { background: var(--c-sky-bg); border-color: var(--c-accent); box-shadow: 0 0 0 3px var(--c-sky-bg); } }
+@keyframes cup-drop { 0% { opacity: 0; transform: translateY(-70vh) scale(.7, 1.3); } 45% { opacity: 1; transform: none; } 55% { transform: scale(1.25, .7); } 70% { transform: translateY(-28px) scale(.92, 1.1); } 85% { transform: scale(1.08, .92); } 100% { transform: none; } }
+@keyframes cup-swing { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes spark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(.4); } }
 .confetti { position: fixed; inset: 0; z-index: 34; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -20px; width: 9px; height: 15px; border: 1px solid var(--c-muted); border-radius: 4px; animation: confetti 2s cubic-bezier(.3, .2, .6, 1) both; }
 
@@ -517,6 +665,15 @@ svg text.lbl, svg text.title, svg text.big, svg text.pill-t, svg text.ic, svg te
   .brand img { height: 32px; }
   .stage svg { max-height: calc(100vh - var(--top-h) - 40px); max-height: calc(100dvh - var(--top-h) - 40px); }
 }
+/* Acostado, el dibujo del marcador y el trofeo del festejo entran en la pantalla */
+@media (max-height: 540px) {
+  .score-chart { max-height: calc(100vh - var(--top-h) - 30px); max-height: calc(100dvh - var(--top-h) - 30px); }
+  .win-card { --cup: 24vh; gap: 5px; padding: 14px 18px; }
+  .win-card:has(.win-timer) { padding-bottom: 26px; }
+  .win-timer { bottom: 10px; }
+  .win-card b { font-size: 24px; }
+  .win-detail { font-size: 15px; }
+}
 /* Acostado el dibujo de la portada queda limitado por el alto: el lugar reservado también, para que no salte */
 @media (max-height: 540px) and (min-width: 641px) {
   .hero .scene:empty { min-height: calc(100vh - var(--top-h) + 80px); min-height: calc(100dvh - var(--top-h) + 80px); }
@@ -543,7 +700,7 @@ svg text.lbl, svg text.title, svg text.big, svg text.pill-t, svg text.ic, svg te
   :root, :root[data-theme] { color-scheme: light; }
   .stage.is-fading { opacity: 1; }
   .term { text-decoration: none; }
-  .topbar, .searchbar, .toc, .controls, .search, .score-banner, .confetti, #cheatBtn { display: none !important; }
+  .topbar, .searchbar, .toc, .controls, .search, .score-banner, .confetti, .win-show, #cheatBtn { display: none !important; }
   /* Botón "Imprimir solo la chuleta" */
   .print-cheat main > :not(#s20) { display: none !important; }
   .print-cheat #s20 { padding-top: 0; }

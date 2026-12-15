@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" class="pag-marcador">
+<head>
+<!-- ============================================================
+     CHIN - Marcador para anotar una partida real.
+     Estilos en styles.css; lo compartido con el reglamento en comun.js y el marcador en marcador.js.
+     ============================================================ -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN - Marcador</title>
+<meta name="description" content="Marcador de CHIN: anota apuestas, fichas y quién gana cada ronda.">
+<link rel="canonical" href="https://xbrucapoo.github.io/CHIN-REGLAS/marcador.html">
+<link rel="icon" type="image/png" href="Icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" id="themeColor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CHIN">
+
+<!-- Tipografías e íconos de Google Fonts (icon_names en orden alfabético; FILL 0..1 para el trofeo relleno) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Graduate&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=add,arrow_back,bolt,casino,check_circle,dark_mode,emoji_events,flag,light_mode,menu_book,offline_pin,palette,person,play_arrow,remove,restart_alt,style,tune,undo&display=block">
+
+<!-- Aplica el tema guardado antes de pintar la página, para evitar un parpadeo -->
+<script>
+  document.documentElement.classList.add('js');
+  try { const t = localStorage.getItem('chin-tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+
+<link rel="stylesheet" href="styles.css?v=1.11">
+<script src="comun.js?v=1.11" defer></script>
+<script src="marcador.js?v=1.11" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <img src="Icon.png" alt="Ícono de CHIN">
+    <span class="brand-text"><span class="brand-name">CHIN</span><span class="brand-by">por xBRUCAPOO</span></span>
+  </a>
+  <div class="topbar-right">
+    <label class="switch" data-tip="Tema claro u oscuro">
+      <input type="checkbox" role="switch" id="themeSwitch" aria-label="Tema oscuro">
+      <span class="track"><span class="thumb"><span class="ms" id="themeIcon">light_mode</span></span></span>
+    </label>
+    <a class="action" href="index.html"><span class="ms">menu_book</span><span>Reglamento</span></a>
+  </div>
+</header>
+
+<main class="solo">
+  <h1>Marcador para tu partida</h1>
+  <p class="mode-note">Calcula las apuestas, las fichas blancas y negras y quién gana. Queda guardado en este dispositivo.</p>
+  <!-- Todo lo arma marcador.js -->
+  <div class="score" id="score"></div>
+
+  <footer class="foot">
+    <span>Reglamento oficial · V.2.7 · 14 / 12 / 2026 · Créditos: xBRUCAPOO</span>
+    <span>Web V.1.11 · 15 / 12 / 2026</span>
+    <span id="offlineNote" hidden><span class="ms" aria-hidden="true">offline_pin</span> Lista para usar sin internet</span>
+  </footer>
+</main>
+
+</body>
+</html>

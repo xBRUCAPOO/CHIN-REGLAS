@@ -51,8 +51,9 @@
 </script>
 
 <!-- Estilos y script en archivos aparte. Al cambiarlos, subir el número ?v= para que no quede la versión vieja en caché -->
-<link rel="stylesheet" href="styles.css?v=1.6">
-<script src="script.js?v=1.6" defer></script>
+<link rel="stylesheet" href="styles.css?v=1.11">
+<script src="comun.js?v=1.11" defer></script>
+<script src="script.js?v=1.11" defer></script>
 </head>
 <body>
 
@@ -90,8 +91,8 @@
       <input type="checkbox" role="switch" id="themeSwitch" aria-label="Tema oscuro">
       <span class="track"><span class="thumb"><span class="ms" id="themeIcon">light_mode</span></span></span>
     </label>
-    <!-- Lleva al marcador para anotar una partida real (sección 17) -->
-    <a class="action" id="scoreBtn" href="#marcador"><span class="ms">scoreboard</span><span>Marcador</span></a>
+    <!-- Abre el marcador para anotar una partida real (marcador.html) -->
+    <a class="action" id="scoreBtn" href="marcador.html"><span class="ms">scoreboard</span><span>Marcador</span></a>
     <a class="action" href="CHIN-Reglamento-Oficial.pdf" download="CHIN - Reglamento Oficial.pdf"><span class="ms">download</span><span>Descargar PDF</span></a>
     <button class="action" id="printBtn" type="button"><span class="ms">print</span><span>Imprimir</span></button>
   </div>
@@ -463,10 +464,10 @@
       <tr><td>5</td><td>6 / 6 (todo)</td><td>Ana: +6 y blanca (+1)</td><td><b>36</b></td><td><b>0</b></td></tr>
     </tbody>
   </table></div>
-  <!-- Marcador: ayuda extra de la web para anotar una partida real (lo arma script.js) -->
+  <!-- Marcador: ayuda extra de la web, en su propia página -->
   <h3 id="marcador">Marcador para tu partida</h3>
-  <p>Anota aquí una partida real: se calculan las apuestas, las fichas blancas y negras y quién gana. Queda guardado en este dispositivo.</p>
-  <div class="score" id="score"></div>
+  <p>Anota una partida real: calcula las apuestas y las fichas, y guarda quién ganó cada ronda.</p>
+  <p><a class="action primary score-link" href="marcador.html"><span class="ms">scoreboard</span><span>Abrir el marcador</span></a></p>
   <h3>Condiciones de victoria</h3>
   <div class="tile"><span class="ms">emoji_events</span><div><b>Llegar a la meta</b>50 puntos en la partida larga o 25 en la corta.</div></div>
   <div class="tile"><span class="ms">block</span><div><b>Rival sin fichas</b>Tu oponente se queda en cero.</div></div>
@@ -551,7 +552,7 @@
 <!-- PIE: versión del reglamento y versión de la web (subir la de la web en cada cambio) -->
 <footer class="foot">
   <span>Reglamento oficial · V.2.7 · 14 / 12 / 2026 · Créditos: xBRUCAPOO</span>
-  <span>Web V.1.6 · 15 / 12 / 2026</span>
+  <span>Web V.1.11 · 15 / 12 / 2026</span>
   <!-- Aparece cuando sw.js ya guardó la web en el dispositivo -->
   <span id="offlineNote" hidden><span class="ms" aria-hidden="true">offline_pin</span> Lista para usar sin internet</span>
 </footer>
