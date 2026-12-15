@@ -444,6 +444,8 @@ svg text.lbl, svg text.title, svg text.big, svg text.pill-t, svg text.ic, svg te
 .solo { padding: calc(var(--top-h) + 24px) 12px 0; }
 .solo h1 { font: 400 clamp(26px, 6vw, 38px)/1.2 var(--font-title); text-align: center; margin-bottom: 8px; }
 .score h2 { font: 400 20px var(--font-title); text-align: center; margin: 6px 0 14px; }
+/* Accesos a los puntos 18, 19 y 20 del reglamento en el marcador */
+.ref-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
 .mode-note { text-align: center; color: var(--c-muted); font-size: 14px; }
 /* Elegir el tipo de partida */
 .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }

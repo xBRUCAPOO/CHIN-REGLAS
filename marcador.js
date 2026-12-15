@@ -133,6 +133,8 @@ function renderPlayers(mode) {
 /* ============================================================
    3) ANIMACIONES
    ============================================================ */
+// ¿El jugador i perdió la partida ya terminada? Solo entonces se ve gris (en las rondas no)
+const lostGame = i => typeof game.over === 'number' && game.over !== i;
 /* Fichas de cada uno antes de una acción: desde ahí se anima hasta lo nuevo */
 const chipsNow = () => game.players.map(pl => ({ n: pl.n, w: pl.w, k: pl.k, total: points(pl) }));
 const noChips = () => [0, 1].map(() => ({ n: 0, w: 0, k: 0, total: 0 }));
@@ -437,7 +439,7 @@ function renderHistory(box) {
     const winner = r ? game.log[r - 1].winner : null;
     if (r) el(svg, 'line', { class: 'hist-sep', x1: r * 62, y1: 6, x2: r * 62, y2: base + 28 });
     column.forEach((pile, i) => {
-      const x = r * 62 + [18, 44][i], color = r && winner !== i ? 'gray' : game.players[i].color;
+      const x = r * 62 + [18, 44][i], color = lostGame(i) ? 'gray' : game.players[i].color; // gris solo si perdió la partida, no la ronda
       const top = chipStack(svg, x, base, 11, '--c-chip-' + color)(pile.n, pile.w, pile.k, u);
       text(svg, x, top - 4, points(pile), `hist-n pfill p-${color}`);
       if (winner === i) el(svg, 'rect', { class: `pfill p-${color}`, x: x - 8, y: Math.max(4, top - 19), width: 16, height: 3, rx: 1 });
@@ -461,7 +463,7 @@ function renderHistory(box) {
     item.innerHTML = `<div class="round-head"><b>${icon('flag')}Ronda ${r + 1}</b><span class="round-win">${mini('n', true)}<span></span></span></div>
       <p class="round-prize"></p>` + [0, 1].map(i => {
         const pile = rounds[r][i];
-        return `<div class="round-player p-${i === round.winner ? game.players[i].color : 'gray'}"><span class="who"></span><span class="bet-made">${icon('casino')}apostó ${round.bets[i]}</span><span class="pts">${round.points[i]} pts</span>
+        return `<div class="round-player p-${lostGame(i) ? 'gray' : game.players[i].color}"><span class="who"></span><span class="bet-made">${icon('casino')}apostó ${round.bets[i]}</span><span class="pts">${round.points[i]} pts</span>
           <span class="tags">${chipTag('n', pile.n)}${chipTag('w', pile.w)}${chipTag('k', pile.k)}</span></div>`;
       }).join('');
     item.querySelector('.round-win span:last-child').textContent = 'Ronda ganada para ' + game.players[round.winner].name;
