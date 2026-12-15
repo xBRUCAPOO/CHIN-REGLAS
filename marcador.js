@@ -76,7 +76,7 @@ function playRound(w, bets) {
 function renderModes() {
   board.innerHTML = `<h2>¿Qué partida quieren jugar?</h2><div class="modes">` + Object.entries(MODES).map(([key, m]) =>
     `<button type="button" class="mode" data-mode="${key}">${icon(m.icon)}<b>${m.name}</b>
-      <span class="facts"><span class="fact">${mini('n', true, 'blue')}Fichas: ${m.chips || 'a elección'}</span><span class="fact">${icon('emoji_events')}Meta: ${m.goal || 'a elección'}</span></span></button>`
+      <span class="facts"><span class="fact">${icon('poker_chip')}Fichas: ${m.chips || 'a elección'}</span><span class="fact">${icon('emoji_events')}Meta: ${m.goal || 'a elección'}</span></span></button>`
   ).join('') + '</div>';
 }
 
@@ -90,9 +90,9 @@ function renderPlayers(mode) {
   const number = (name, label, value, max, ic) => `<div class="field"><label class="lbl" for="${name}">${ic}${label}</label>
     <span class="stepper"><button type="button" data-step="-1" aria-label="Uno menos"><span class="ms">remove</span></button><input type="text" class="num-in" id="${name}" name="${name}" value="${value}" data-max="${max}" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off"><button type="button" data-step="1" aria-label="Uno más"><span class="ms">add</span></button></span></div>`;
   board.innerHTML = `<h2>Partida ${m.name.toLowerCase()}</h2><form>
-    ${m.chips ? `<div class="facts"><span class="fact">${mini('n', true, 'blue')}Fichas: ${m.chips}</span><span class="fact">${icon('emoji_events')}Meta: ${m.goal}</span></div>
+    ${m.chips ? `<div class="facts"><span class="fact">${icon('poker_chip')}Fichas: ${m.chips}</span><span class="fact">${icon('emoji_events')}Meta: ${m.goal}</span></div>
       <p class="mode-note">Gana quien llegue a la meta.</p>`
-      : `<div class="score-players">${number('chips', 'Fichas iniciales', 15, 99, mini('n', true, 'blue'))}${number('goal', 'Meta de puntos', 75, 500, icon('emoji_events'))}</div>`}
+      : `<div class="score-players">${number('chips', 'Fichas iniciales', 15, 99, icon('poker_chip'))}${number('goal', 'Meta de puntos', 75, 500, icon('emoji_events'))}</div>`}
     <div class="score-players">${player(0)}${player(1)}</div>
     <p class="score-status" role="alert"></p>
     <div class="score-actions"><button type="button" class="action back">${icon('arrow_back')}Volver</button><button type="submit" class="action primary">${icon('play_arrow')}Empezar partida</button></div>
@@ -353,7 +353,7 @@ function renderGame(from) {
       <span class="fact">${icon(MODES[game.type].icon)}Partida ${MODES[game.type].name.toLowerCase()}</span>
       <span class="fact">${icon('flag')}${playing ? 'Ronda ' + (played + 1) : played + (played === 1 ? ' ronda' : ' rondas')}</span>
       <span class="fact">${icon('emoji_events')}Meta: ${goal}</span>
-      <span class="fact">${mini('n', true, 'blue')}Fichas: ${startChips}</span>
+      <span class="fact">${icon('poker_chip')}Fichas: ${startChips}</span>
     </div>
     <p class="score-status" aria-live="polite"></p>
     <svg class="score-chart" viewBox="0 0 330 430" role="img" aria-label="Fichas de cada jugador"></svg>
