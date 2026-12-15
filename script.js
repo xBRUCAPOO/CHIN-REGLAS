@@ -78,7 +78,9 @@ function deck(p, x, y, s, count) {
   el(p, 'circle', { class: 'badge', cx: x + 26 * s, cy: y - 38 * s, r: 13 });
   return text(p, x + 26 * s, y - 38 * s + 4, count, 'badge-t');
 }
-const hand = (p, x, y, s = 1) => { const g = group(p, x, y, s); use(g, 'hand'); return g; };
+/* Mano apoyada. El dibujo original es una mano derecha; left = true la espeja para hacer la izquierda,
+   así las dos manos de un jugador quedan con los pulgares hacia adentro */
+const hand = (p, x, y, s = 1, left = false) => { const g = group(p, x, y, s); use(g, 'hand', left ? { transform: 'scale(-1 1)' } : {}); return g; };
 /* Cartel redondeado, como el "¡CHIN!" */
 function pill(p, str, width = 90) {
   const g = group(p);
@@ -96,6 +98,40 @@ function badge(p, x, y, n, cls = '') {
   return g;
 }
 const show = (node, on = true) => { node.style.opacity = on ? 1 : 0; };
+/* Pila de fichas acostadas (vistas de costado); se usa en la partida de ejemplo y en el marcador.
+   De abajo hacia arriba: normales del color del jugador, blancas y negras. La negra vale 5 puntos y por eso
+   es 5 veces más gruesa: la altura de la pila siempre equivale a los puntos.
+   Devuelve set(normales, blancas, negras, altoDeUnPunto), que informa dónde quedó la punta de la pila */
+function chipStack(svg, x, base, a, color) {
+  const b = a * .2; // achatamiento de la cara de arriba
+  const layers = [0, 1, 2].map(() => el(svg, 'g'));
+  const chips = [[], [], []], before = [0, 0, 0];
+  const fills = [color, '--c-chip-white', '--c-chip-black'];
+  const draw = (g, h, fill) => {
+    const mark = fill === '--c-chip-white' ? '--c-chip-blue' : '--c-chip-white';
+    g.replaceChildren();
+    el(g, 'path', { class: 'stack-part', d: `M${-a} ${-h}V0A${a} ${b} 0 0 0 ${a} 0V${-h}`, style: `fill: var(${fill})` });
+    [-.6, 0, .6].forEach(k => el(g, 'rect', { x: k * a - 4, y: -h + b * Math.sqrt(1 - k * k), width: 8, height: h, style: `fill: var(${mark})` }));
+    el(g, 'ellipse', { class: 'stack-part', cx: 0, cy: -h, rx: a, ry: b, style: `fill: var(${fill})` });
+  };
+  return (n, w, k, u) => {
+    let y = base;
+    [n, w, k].forEach((count, i) => {
+      const h = i === 2 ? 5 * u : u;
+      while (chips[i].length < count) { const g = group(layers[i], x, y - 40, 1, 0, 0); chips[i].push(g); }
+      chips[i].forEach((g, j) => {
+        if (g.dataset.h !== String(h)) { draw(g, h, fills[i]); g.dataset.h = h; }
+        const on = j < count;
+        /* Las fichas nuevas caen una detrás de otra */
+        g.style.transitionDelay = on && j >= before[i] ? `calc(${(j - before[i]) * 20}ms / var(--vel, 1))` : '0s';
+        put(g, x, on ? y - j * h : y - count * h - 30, 1, 0, on ? 1 : 0);
+      });
+      before[i] = count;
+      y -= count * h;
+    });
+    return y;
+  };
+}
 
 /* ============================================================
    2) LAS ESCENAS
@@ -119,7 +155,7 @@ const SCENES = {
     const six = card(svg, 6, 'copas'), seven = card(svg, 7, 'espadas');
     put(card(svg, 1, 'copas'), at(78, 36), at(228, 236), at(1.25, .8), -18);
     put(card(svg, 12, 'bastos'), at(522, 294), at(228, 236), at(1.25, .8), 18);
-    const h1 = hand(svg, L, 380, 1.5), h2 = hand(svg, R, 380, 1.5);
+    const h1 = hand(svg, L, 380, 1.5, true), h2 = hand(svg, R, 380, 1.5); // izquierda y derecha
     const chin = pill(svg, '¡CHIN!');
     return {
       size: at([600, 300], [330, 290]),
@@ -354,7 +390,7 @@ const SCENES = {
     x.forEach((px, i) => cardAt(svg, 8, i % 2 ? 'bastos' : 'copas', px, 130 + top(i), 1.5));
     const later = group(svg, x[3], 150 + top(3));
     el(later, 'circle', { class: 'slot', r: 30 }); text(later, 0, 5, 'luego', 'mut');
-    const hands = x.map((px, i) => hand(svg, px, 250 + top(i), 1.3));
+    const hands = x.map((px, i) => hand(svg, px, 250 + top(i), 1.3, i % 2 === 0)); // en cada par: izquierda y derecha
     const chin = pill(svg, '¡CHIN!'), chinX = narrow ? 165 : 153;
     const one = badge(svg, x[2], 40 + top(2), 1, 'warn'), two = badge(svg, x[3], 40 + top(3), 2, 'warn');
     icon(svg, narrow ? 36 : 46, 258, 'check_circle', 'ok'); icon(svg, narrow ? 36 : 336, 258 + top(2), 'warning', 'warn');
@@ -390,7 +426,7 @@ const SCENES = {
     const all = [...left, ...right];
     const serve = [card(svg, 3, 'espadas', false), card(svg, 10, 'oros', false)];
     const theirs = deck(svg, mid, 55, 1, 12), mine = deck(svg, mid, 285, 1, 11);
-    const h = [hand(svg, L, 380, 1.15), hand(svg, R, 380, 1.15)];
+    const h = [hand(svg, L, 380, 1.15, true), hand(svg, R, 380, 1.15)]; // tus dos manos
     const chin = pill(svg, '¡CHIN!');
     const hideHands = () => h.forEach((n, i) => put(n, i ? R : L, 380, 1.15, 0, 0));
     return {
@@ -408,7 +444,7 @@ const SCENES = {
         [1400, 'Tú haces CHIN primero.', () => { h.forEach((n, i) => put(n, i ? R : L, 185, 1.15)); put(chin, ...chinPos, 1.1); }],
         [1600, 'Tu rival se lleva todas las cartas de los dos carriles…', () => {
           hideHands(); put(chin, ...chinPos, .3, 0, 0);
-          all.forEach((c, i) => { c.style.transitionDelay = i * 48 + 'ms'; flip(c, false); put(c, mid, 55, 1); });
+          all.forEach((c, i) => { c.style.transitionDelay = `calc(${i * 48}ms / var(--vel, 1))`; flip(c, false); put(c, mid, 55, 1); });
           theirs.textContent = 21;
         }],
         [1200, '…y las pone al fondo de su mazo.', () => all.forEach(c => c.style.opacity = 0)],
@@ -468,25 +504,29 @@ const SCENES = {
     pile(svg, L, 160, 1.35); pile(svg, R, 160, 1.35);
     cardAt(svg, 4, 'oros', L, 160, 1.35); cardAt(svg, 7, 'espadas', R, 160, 1.35);
     const a = card(svg, 3, 'bastos', false), b = card(svg, 9, 'copas', false);
+    /* El saque lo hacen los dos: la carta y la mano del rival entran desde arriba (mano girada) y las tuyas desde abajo */
     const ha = hand(svg, 0, 0, 1.2), hb = hand(svg, 0, 0, 1.2);
+    const [whoL, whoR] = at([165, 435], [36, 294]);
+    text(svg, whoL, 120, 'Rival', 'title'); text(svg, whoR, 212, 'Tú', 'title');
     const count = text(svg, mid, 176, '', 'big');
     const [outL, outR] = at([80, 520], [20, 310]);
+    const away = () => { put(ha, outL, -80, 1.2, 180, 0); put(hb, outR, 320, 1.2, 0, 0); };
     return {
       size: at([600, 250], [330, 240]),
       reset() {
-        active(-1); put(a, outL, 300, 1.35, -20, 0); put(b, outR, 300, 1.35, 20, 0); flip(a, false); flip(b, false);
-        put(ha, outL, 320, 1.2, 0, 0); put(hb, outR, 320, 1.2, 0, 0); count.textContent = '';
+        active(-1); put(a, outL, -80, 1.35, -20, 0); put(b, outR, 300, 1.35, 20, 0); flip(a, false); flip(b, false);
+        away(); count.textContent = '';
       },
       steps: [
         [1000, 'Nadie puede (o quiere) tirar: hay saque.'],
-        [1600, '1 · Cada uno pone una carta boca abajo sobre un carril, con la mano encima.', () => {
-          active(0); put(a, L, 156, 1.35); put(b, R, 156, 1.35); put(ha, L, 172, 1.2); put(hb, R, 172, 1.2);
+        [1600, '1 · Cada jugador pone una carta boca abajo sobre un carril, con la mano encima.', () => {
+          active(0); put(a, L, 156, 1.35); put(b, R, 156, 1.35); put(ha, L, 140, 1.2, 180); put(hb, R, 172, 1.2);
         }],
         [850, '2 · Cuenta regresiva: 3…', () => { active(1); count.textContent = '3'; }],
         [850, '2 · Cuenta regresiva: 2…', () => count.textContent = '2'],
         [850, '2 · Cuenta regresiva: 1…', () => count.textContent = '1'],
         [3000, '3 · Se dan vuelta: las nuevas quedan encima de las que ya estaban.', () => {
-          active(2); count.textContent = ''; put(ha, outL, 320, 1.2, 0, 0); put(hb, outR, 320, 1.2, 0, 0); flip(a, true); flip(b, true);
+          active(2); count.textContent = ''; away(); flip(a, true); flip(b, true);
         }]
       ]
     };
@@ -637,10 +677,9 @@ const SCENES = {
     const block = [0, 1].map(i => narrow ? { x: 10, y: i * 302, w: 310 } : { x: 14 + i * 300, y: 0, w: 272 });
     const center = block.map(b => b.x + b.w / 2);
     ['CON TUS 4 ESPACIOS', 'CON CARTAS EN MANO'].forEach((t, i) => text(svg, center[i], block[i].y + 18, t, 'title'));
-    const red = [], green = [];
     block.forEach(({ x, y, w }, i) => {
-      red.push(el(svg, 'rect', { class: 'zone z-red', x, y: y + 32, width: w, height: 112 }));
-      green.push(el(svg, 'rect', { class: 'zone z-green', x, y: y + 166, width: w, height: 124 }));
+      el(svg, 'rect', { class: 'zone z-red', x, y: y + 32, width: w, height: 112 });
+      el(svg, 'rect', { class: 'zone z-green', x, y: y + 166, width: w, height: 124 });
       el(svg, 'line', { class: 'limit', x1: x, y1: y + 155, x2: x + w, y2: y + 155 });
       cardAt(svg, 6, 'copas', center[i] - 50, y + 80); cardAt(svg, 12, 'oros', center[i] + 34, y + 80);
     });
@@ -659,7 +698,7 @@ const SCENES = {
     };
     return {
       size: narrow ? [330, 596] : [600, 300],
-      reset() { rest(); marks(false); put(mine[1], center[0] - 30, 213); red.concat(green).forEach(z => z.classList.remove('on')); },
+      reset() { rest(); marks(false); put(mine[1], center[0] - 30, 213); },
       steps: [
         [1800, 'Las manos esperan a la altura de tus 4 cartas.'],
         [1800, 'Nunca por delante.', () => { front(0); front(1); marks(true); }],
@@ -670,68 +709,130 @@ const SCENES = {
     };
   },
 
-  /* Ejemplo de partida: puntos ronda a ronda */
+  /* Ejemplo de partida: cada barra es una pila de fichas acostadas del color del jugador */
   match(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
     const rows = document.querySelectorAll('#matchTable tbody tr');
-    const start = narrow ? 62 : 100, full = narrow ? 228 : 420;
-    const bar = (y, cls, name) => {
-      text(svg, narrow ? 30 : 50, y + 5, name, 'title');
-      el(svg, 'rect', { class: 'bar-bg', x: start, y: y - 13, width: full, height: 26, rx: 6 });
-      const g = group(svg);
-      el(g, 'rect', { class: cls, x: 0, y: -13, width: full, height: 26 });
-      return { g, y, value: text(svg, narrow ? 312 : 560, y + 6, '', 'title') };
-    };
-    const ana = bar(45, 'bar-a', 'Ana'), beto = bar(100, 'bar-b', 'Beto');
-    /* La barra se estira en horizontal: 50 puntos = barra llena */
-    const set = (b, v) => { b.g.style.transform = `translate(${start}px, ${b.y}px) scale(${v / 50}, 1)`; b.value.textContent = v; };
+    const mid = at(300, 165), [xa, xb] = at([200, 400], [92, 238]), a = at(46, 38);
+    const base = 268, u = 4.4, goal = base - 50 * u; // cada punto mide u de alto
+    el(svg, 'line', { class: 'goal', x1: at(100, 10), y1: goal, x2: at(500, 320), y2: goal });
+    text(svg, mid, goal - 8, 'Meta: 50', 'mut');
+    el(svg, 'line', { class: 'floor', x1: at(100, 10), y1: base + a * .2 + 2, x2: at(500, 320), y2: base + a * .2 + 2 });
+    const players = [[xa, 'Ana', '--c-chip-blue'], [xb, 'Beto', '--c-chip-red']].map(([x, name, color]) => {
+      text(svg, x, 302, name, 'title');
+      const stack = chipStack(svg, x, base, a, color);
+      const value = el(svg, 'text', { class: 'title mv' });
+      return (n, w, k) => { const top = stack(n, w, k, u); value.textContent = n + w + 5 * k; put(value, x, top - a * .2 - 8); };
+    });
+    /* [normales, blancas, negras] de Ana y de Beto, y la explicación de cada momento */
     const data = [
-      [10, 10, 'Los dos empiezan con 10 fichas.'],
-      [13, 8, 'Ronda 1 · apuestas 3 / 2 · gana Ana: +3.'],
-      [9, 21, 'Ronda 2 · 4 / 8 (todo) · gana Beto: +8 y una negra (+5).'],
-      [23, 11, 'Ronda 3 · 9 (todo) / 10 · gana Ana: +9 y una negra (+5).'],
-      [29, 6, 'Ronda 4 · 5 / 5 · gana Ana: +5 y una blanca (+1).'],
-      [36, 0, 'Ronda 5 · 6 / 6 (todo) · Ana: +6 y blanca (+1). Beto se quedó sin fichas.']
+      [[10, 0, 0], [10, 0, 0], 'Los dos empiezan con 10 fichas.'],
+      [[13, 0, 0], [8, 0, 0], 'Ronda 1 · apuestas 3 / 2 · gana Ana: +3.'],
+      [[9, 0, 0], [16, 0, 1], 'Ronda 2 · 4 / 8 (todo) · gana Beto: +8 y una negra (+5).'],
+      [[18, 0, 1], [6, 0, 1], 'Ronda 3 · 9 (todo) / 10 · gana Ana: +9 y una negra (+5).'],
+      [[23, 1, 1], [1, 0, 1], 'Ronda 4 · 5 / 5 · gana Ana: +5 y una blanca (+1).'],
+      [[29, 2, 1], [0, 0, 0], 'Ronda 5 · 6 / 6 (todo) · Ana: +6 y blanca (+1). Beto se quedó sin fichas.']
     ];
+    const set = i => data[i].slice(0, 2).forEach((counts, p) => players[p](...counts));
     const mark = i => rows.forEach((r, k) => r.classList.toggle('now', k === i));
     return {
-      size: narrow ? [330, 130] : [600, 130],
-      reset() { set(ana, 10); set(beto, 10); mark(-1); },
-      steps: data.map(([a, b, caption], i) => [i === 5 ? 3500 : 2100, caption, () => { set(ana, a); set(beto, b); mark(i - 1); }])
+      size: at([600, 312], [330, 312]),
+      reset() { set(0); mark(-1); },
+      steps: data.map((d, i) => [i === 5 ? 3500 : 2100, d[2], () => { set(i); mark(i - 1); }])
     };
   }
 };
+
+/* ============================================================
+   PALABRAS CLAVE: en el texto se convierten en enlaces a su sección
+   ============================================================ */
+/* [expresión, sección]. El orden importa: "CHIN ilegal" va antes que "CHIN" */
+const TERMS = [
+  ['CHIN ilegal(?:es)?', 's09'], ['CHIN', 's08'], ['MITI', 's13'], ['[Cc]omod[ií]n(?:es)?', 's10'],
+  ['[Ss]aques?', 's11'], ['[Mm]uerte [Ss]úbita', 's11'], ['[Cc]artas en [Mm]ano', 's12'], ['[Úú]ltima [Cc]arta', 's12'],
+  ['[Ss]tackear|[Aa]pil(?:ar|ando|arlas|as)', 's14'], ['ALTO|AFK', 's15'], ['[Ee]scaleras?', 's05'],
+  ['[Cc]arril(?:es)?', 's07'], ['[Ff]ichas?', 's16'], ['[Aa]puestas?|[Aa]postar', 's17']
+];
+const termRegex = new RegExp('(?<![\\p{L}\\p{N}])(?:' + TERMS.map(t => '(' + t[0] + ')').join('|') + ')(?![\\p{L}\\p{N}])', 'gu');
+/* Dónde no se ponen enlaces: títulos, controles, dibujos, herramientas y el nombre del juego (.no-term) */
+const NO_TERMS = 'h1, h2, h3, a, button, label, select, option, output, svg, th, .no-term, .calc, .search, .score, .caption, .controls';
+/* Recorre los textos de un bloque; own es la sección en la que está (no se enlaza a sí misma) */
+function linkTerms(root, own) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest(NO_TERMS)) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const str = node.nodeValue, parts = [];
+    let last = 0;
+    for (const m of str.matchAll(termRegex)) {
+      const id = TERMS[m.slice(1).findIndex(g => g !== undefined)][1];
+      if (id === own) continue;
+      const link = document.createElement('a');
+      link.className = 'term'; link.href = '#' + id; link.textContent = m[0];
+      parts.push(str.slice(last, m.index), link);
+      last = m.index + m[0].length;
+    }
+    if (parts.length) node.replaceWith(...parts, str.slice(last));
+  });
+}
 
 /* ============================================================
    3) MOTOR DE ANIMACIÓN
    Reproduce los pasos, al terminar funde a transparente,
    vuelve al inicio y repite en bucle.
    ============================================================ */
-/* Velocidad de las escenas: los tiempos de cada paso se dividen por este número */
+/* Velocidad base de las escenas (la que se ve como 1×): los tiempos de cada paso se dividen por este número */
 const SPEED = 1.25;
 const FADE = 600; // fundido entre vueltas (con SPEED dura los .48s del CSS)
 const players = [];
 /* Pantalla de celular: las escenas usan su disposición vertical */
 const narrowQuery = matchMedia('(max-width: 640px)');
 
+/* Velocidad que elige el lector; vale para todas las animaciones y se recuerda en el dispositivo.
+   El reloj la usa para los pasos y el CSS (variable --vel) para los movimientos */
+const SPEEDS = [1, 1.5, 2, .5];
+let speed = 1;
+try { const saved = Number(localStorage.getItem('chin-velocidad')); if (SPEEDS.includes(saved)) speed = saved; } catch (e) {}
+const speedName = () => String(speed).replace('.', ',') + '×';
+function paintSpeed() {
+  document.documentElement.style.setProperty('--vel', speed);
+  document.querySelectorAll('.controls .speed').forEach(b => {
+    b.textContent = speedName();
+    b.setAttribute('aria-label', `Velocidad ${speedName()}. Cambiar`);
+  });
+}
+function nextSpeed() {
+  speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+  try { localStorage.setItem('chin-velocidad', speed); } catch (e) {}
+  paintSpeed();
+}
+
 function mount(fig) {
-  /* Arma la estructura de la escena: dibujo, explicación, botones y nota */
+  /* Arma la estructura de la escena: dibujo, explicación, barra de avance, botones y nota */
   const narrow = narrowQuery.matches;
   const note = (narrow && fig.dataset.noteNarrow) || fig.dataset.note;
+  const button = (cls, ic, tip) => `<button type="button" class="${cls}" aria-label="${tip}" data-tip="${tip}"><span class="ms">${ic}</span></button>`;
   fig.innerHTML = `<div class="stage"><svg role="img"></svg></div>
     <div class="caption"></div>
     <div class="controls">
-      <button type="button" class="play"><span class="ms">pause</span></button>
-      <span class="timeline"><i></i></span>
-      <button type="button" class="again" aria-label="Volver a empezar" title="Volver a empezar"><span class="ms">replay</span></button>
+      ${button('prev', 'skip_previous', 'Paso anterior')}
+      ${button('play', 'pause', 'Pausar')}
+      ${button('next', 'skip_next', 'Paso siguiente')}
+      <input type="range" class="timeline" min="0" step="1" value="0" aria-label="Avance de la animación">
+      <button type="button" class="speed" data-tip="Velocidad"></button>
+      ${button('again', 'replay', 'Volver a empezar')}
     </div>` + (note ? `<figcaption>${note}</figcaption>` : '');
+  if (note) linkTerms(fig.querySelector('figcaption'), fig.closest('section')?.id);
   const stage = fig.querySelector('.stage'), svg = fig.querySelector('svg'), caption = fig.querySelector('.caption');
-  const playBtn = fig.querySelector('.play'), line = fig.querySelector('.timeline i');
-  const p = { narrow, visible: false, paused: false, held: false, t: 0, i: 0, done: 0, fading: false };
+  const playBtn = fig.querySelector('.play'), range = fig.querySelector('.timeline');
+  /* i = paso actual; done = ms de los pasos anteriores; t = ms dentro del paso */
+  const p = { narrow, visible: false, paused: false, held: false, dragging: false, t: 0, i: 0, done: 0, fading: false };
 
   const icons = () => {
+    const name = p.paused ? 'Reproducir' : 'Pausar';
     playBtn.firstElementChild.textContent = p.paused ? 'play_arrow' : 'pause';
-    playBtn.setAttribute('aria-label', p.paused ? 'Reproducir' : 'Pausar');
-    playBtn.title = p.paused ? 'Reproducir' : 'Pausar';
+    playBtn.setAttribute('aria-label', name);
+    playBtn.dataset.tip = name;
   };
   /* Pausa la escena y muestra un texto propio (lo usa la escalera al tocar un número) */
   const hold = msg => { p.paused = p.held = true; p.fading = false; stage.classList.remove('is-fading'); caption.textContent = msg; icons(); };
@@ -740,45 +841,92 @@ function mount(fig) {
   const [w, h] = scene.size;
   svg.setAttribute('viewBox', scene.view || `0 0 ${w} ${h}`);
   svg.setAttribute('aria-label', note || scene.steps[0][1]);
+  /* Si el dibujo tiene botones propios, no se lo anuncia como imagen para que los lectores de pantalla lleguen a ellos */
+  if (svg.querySelector('[role="button"]')) svg.setAttribute('role', 'group');
   /* Tope de ancho para que los dibujos angostos no queden gigantes */
   if (w <= 400) svg.style.maxWidth = (narrow ? w * 1.3 : w) + 'px';
-  const total = scene.steps.reduce((sum, s) => sum + s[0], 0);
+  /* Momento en el que empieza cada paso */
+  const starts = [];
+  const total = scene.steps.reduce((sum, s) => { starts.push(sum); return sum + s[0]; }, 0);
+  range.max = total;
 
+  /* Pone la barra de avance en un momento dado */
+  const paint = ms => {
+    range.value = ms;
+    range.style.setProperty('--p', ms / total * 100 + '%');
+    range.setAttribute('aria-valuetext', `Paso ${p.i + 1} de ${scene.steps.length}`);
+  };
   const run = i => { caption.textContent = scene.steps[i][1]; scene.steps[i][2]?.(); };
-  /* Deja la escena en su estado inicial sin animar el regreso */
-  const restart = () => {
+  /* Salta a un paso: rearma sin animar todo lo anterior y anima solo el paso elegido */
+  const go = i => {
     svg.classList.add('no-anim');
     scene.reset();
+    for (let k = 0; k < i; k++) scene.steps[k][2]?.();
     svg.getBoundingClientRect();
     svg.classList.remove('no-anim');
-    Object.assign(p, { t: 0, i: 0, done: 0, fading: false, held: false });
+    Object.assign(p, { i, t: 0, done: starts[i], fading: false, held: false });
     stage.classList.remove('is-fading');
-    line.style.transform = 'scaleX(0)';
-    run(0);
+    run(i);
+  };
+  const restart = () => { go(0); paint(0); };
+  /* Lleva la animación al momento elegido con la barra */
+  const seek = ms => {
+    ms = Math.max(0, Math.min(ms, total - 1));
+    let i = starts.length - 1;
+    while (starts[i] > ms) i--;
+    if (i !== p.i || p.fading || p.held) go(i);
+    p.t = ms - starts[i];
+    paint(ms);
+  };
+  /* Botones de paso: avanzan o retroceden de a uno y dejan la escena en pausa para mirarla */
+  const stepBy = d => {
+    const n = scene.steps.length, i = (p.i + d + n) % n;
+    p.paused = true;
+    go(i);
+    paint(starts[i]);
+    icons();
   };
 
   p.tick = dt => {
-    if (!p.visible || p.paused) return;
+    if (!p.visible || p.paused || p.dragging) return;
     p.t += dt;
     if (p.fading) { if (p.t >= FADE) restart(); return; }
-    line.style.transform = `scaleX(${Math.min((p.done + p.t) / total, 1)})`;
+    paint(Math.min(p.done + p.t, total));
     if (p.t < scene.steps[p.i][0]) return;
-    p.done += scene.steps[p.i][0];
     p.t = 0;
-    if (p.i < scene.steps.length - 1) run(++p.i);
-    else { p.fading = true; stage.classList.add('is-fading'); }
+    if (p.i < scene.steps.length - 1) { p.done += scene.steps[p.i][0]; run(++p.i); }
+    else { p.fading = true; paint(total); stage.classList.add('is-fading'); }
   };
 
   playBtn.addEventListener('click', () => {
     p.paused = !p.paused;
+    /* Pausar justo durante el fundido dejaba el dibujo invisible: se vuelve a mostrar */
+    if (p.paused && p.fading) { p.fading = false; p.t = scene.steps[p.i][0]; stage.classList.remove('is-fading'); }
     if (!p.paused && p.held) restart();
     icons();
   });
+  fig.querySelector('.prev').addEventListener('click', () => stepBy(-1));
+  fig.querySelector('.next').addEventListener('click', () => stepBy(1));
+  fig.querySelector('.speed').addEventListener('click', nextSpeed);
   fig.querySelector('.again').addEventListener('click', () => { p.paused = false; restart(); icons(); });
+  /* Arrastrar la barra: mientras se toca, el reloj no avanza; al soltar sigue desde ahí */
+  const release = () => p.dragging = false;
+  range.addEventListener('pointerdown', () => {
+    p.dragging = true;
+    addEventListener('pointerup', release, { once: true });
+    addEventListener('pointercancel', release, { once: true });
+  });
+  range.addEventListener('input', () => seek(Number(range.value)));
+  /* Con el teclado, las flechas saltan de paso en paso */
+  range.addEventListener('keydown', e => {
+    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+    if (d) { e.preventDefault(); stepBy(d); }
+  });
 
   restart();
   icons();
   players.push(p);
+  paintSpeed();
   return p;
 }
 
@@ -826,7 +974,7 @@ let last = performance.now();
 setInterval(() => {
   const now = performance.now(), dt = Math.min(now - last, 200);
   last = now;
-  players.forEach(p => p.tick(dt * SPEED));
+  players.forEach(p => p.tick(dt * SPEED * speed));
 }, 80);
 
 /* ============================================================
@@ -837,7 +985,7 @@ function drawChips() {
   svg.replaceChildren();
   svg.setAttribute('viewBox', narrow ? '0 0 330 230' : '0 0 600 120');
   /* [x, y, color, letra, color de las marcas]; en celular, blanca y negra van en una segunda fila */
-  const list = [[narrow ? 90 : 90, 45, 'red', 'R', 'white'], [narrow ? 165 : 160, 45, 'green', 'V', 'white'], [narrow ? 240 : 230, 45, 'blue', 'A', 'white'],
+  const list = [[90, 45, 'red', 'R', 'white'], [narrow ? 165 : 160, 45, 'green', 'V', 'white'], [narrow ? 240 : 230, 45, 'blue', 'A', 'white'],
                 [narrow ? 100 : 380, narrow ? 160 : 45, 'white', '', 'blue'], [narrow ? 230 : 510, narrow ? 160 : 45, 'black', '', 'white']];
   list.forEach(([x, y, color, letter, marks]) => {
     const wrap = el(svg, 'g', { class: 'chip-g' });
@@ -867,6 +1015,11 @@ document.querySelectorAll('section[data-icon]').forEach(sec => {
   toc.insertAdjacentHTML('beforeend', link);
   document.getElementById('indexList').insertAdjacentHTML('beforeend', link);
 });
+
+/* Acceso directo al marcador en el índice lateral */
+toc.insertAdjacentHTML('beforeend', '<a href="#marcador"><span class="n"></span><span class="ms" aria-hidden="true">scoreboard</span><span>Marcador</span></a>');
+/* Palabras clave con enlace en todas las secciones */
+document.querySelectorAll('main section.sec').forEach(sec => linkTerms(sec, sec.id));
 
 /* Panel del índice en celulares */
 const setMenu = open => {
@@ -928,9 +1081,9 @@ document.getElementById('printBtn').addEventListener('click', () => {
 });
 
 /* Aparición suave de párrafos y bloques al entrar en pantalla, escalonada */
-const blocks = 'h1, h2, h3, p, li, .call, .tile, .tbl, .calc, .search, figure, .features > div, .credits, .index a';
+const blocks = 'h1, h2, h3, p, li, .call, .tile, .tbl, .calc, .score, .search, figure, .features > div, .credits, .index a';
 const targets = [...document.querySelectorAll('main :is(' + blocks + ')')]
-  .filter(n => !n.parentElement.closest('.call, .tile, figure, .tbl, .calc, .features, li'));
+  .filter(n => !n.parentElement.closest('.call, .tile, figure, .tbl, .calc, .score, .features, li'));
 const revealer = new IntersectionObserver(entries => {
   entries.filter(e => e.isIntersecting).forEach((e, i) => {
     const node = e.target;
@@ -955,16 +1108,88 @@ document.getElementById('search').addEventListener('input', e => {
   document.getElementById('noCases').hidden = found > 0;
 });
 
+/* Campos de números: solo dígitos (sin "e", signos, puntos ni símbolos), también al pegar */
+document.addEventListener('beforeinput', e => {
+  if (e.target.matches('.num-in') && e.data && /\D/.test(e.data)) e.preventDefault();
+});
+document.addEventListener('input', e => {
+  const input = e.target;
+  if (!input.matches('.num-in')) return;
+  const max = Number(input.dataset.max);
+  let v = input.value.replace(/\D/g, '');
+  if (v && max && Number(v) > max) v = String(max);
+  if (v !== input.value) input.value = v;
+}, true);
+/* Botones − y + de los campos de números */
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-step]');
+  if (!btn) return;
+  const input = btn.parentElement.querySelector('input');
+  const max = Number(input.dataset.max) || 99;
+  input.value = Math.max(0, Math.min(max, Number(input.value) + Number(btn.dataset.step)));
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
+/* Menú desplegable con la estética de la página (la lista nativa del navegador no se puede pintar).
+   El <select> original queda oculto y sigue guardando el valor elegido */
+function dropdown(select) {
+  const wrap = document.createElement('span');
+  wrap.className = 'drop';
+  select.after(wrap);
+  select.hidden = true;
+  wrap.innerHTML = '<button type="button" aria-haspopup="listbox" aria-expanded="false"><span></span><span class="ms" aria-hidden="true">expand_more</span></button><ul role="listbox" hidden></ul>';
+  wrap.prepend(select);
+  const btn = wrap.querySelector('button'), list = wrap.querySelector('ul');
+  const items = [...select.options].map((option, i) => {
+    const li = document.createElement('li');
+    li.setAttribute('role', 'option'); li.tabIndex = -1; li.textContent = option.textContent;
+    li.addEventListener('click', () => choose(i));
+    list.appendChild(li);
+    return li;
+  });
+  const paint = () => {
+    btn.firstElementChild.textContent = select.options[select.selectedIndex].textContent;
+    items.forEach((li, i) => li.setAttribute('aria-selected', i === select.selectedIndex));
+  };
+  const open = on => {
+    list.hidden = !on;
+    btn.setAttribute('aria-expanded', on);
+    if (on) items[select.selectedIndex].focus();
+  };
+  const choose = i => {
+    select.selectedIndex = i;
+    paint(); open(false); btn.focus();
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  btn.addEventListener('click', () => open(list.hidden));
+  wrap.addEventListener('keydown', e => {
+    const i = items.indexOf(document.activeElement), n = items.length;
+    const move = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (move !== undefined) {
+      e.preventDefault();
+      if (list.hidden) open(true); else items[(move + n) % n].focus();
+    } else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); choose(i); }
+    else if (e.key === 'Escape' && !list.hidden) { e.stopPropagation(); open(false); btn.focus(); }
+  });
+  /* Se cierra al salir con Tab o al tocar fuera */
+  wrap.addEventListener('focusout', e => { if (!wrap.contains(e.relatedTarget)) open(false); });
+  paint();
+}
+
 /* Calculadora de MITI: aplica los pasos de la sección 13 */
 const mitiL = document.getElementById('mitiL'), mitiR = document.getElementById('mitiR'), mitiWho = document.getElementById('mitiWho');
 function miti() {
-  const clean = input => Math.max(0, Math.min(48, Math.floor(Number(input.value) || 0)));
-  const total = clean(mitiL) + clean(mitiR), odd = total % 2, half = (total - odd) / 2;
+  const total = Number(mitiL.value) + Number(mitiR.value), odd = total % 2, half = (total - odd) / 2;
   const cards = n => n === 1 ? '1 carta' : n + ' cartas';
   let msg = `Total: <b>${cards(total)}</b>.` + (odd ? ' Es impar: se descuenta 1.' : '');
-  if (mitiWho.value === '1') {
+  /* Más cartas que las del mazo: se avisa y no se reparte */
+  if (total > 50) { document.getElementById('mitiOut').innerHTML = `Total: <b>${cards(total)}</b>. <b>Revisa los números:</b> todo el mazo tiene 50 cartas.`; return; }
+  if (half === 0) msg += ' No queda nada para repartir.';
+  else if (mitiWho.value === '1') {
+    const a = Math.ceil(half / 2), b = Math.floor(half / 2);
     msg += ` El culpable se lleva <b>${cards(half)}</b> al fondo de su mazo.` +
-           ` Vuelven <b>${Math.ceil(half / 2)}</b> a un carril y <b>${Math.floor(half / 2)}</b> al otro` +
+           ` ${a === 1 ? 'Vuelve' : 'Vuelven'} <b>${a}</b> a un carril y <b>${b || 'ninguna'}</b> al otro` +
            (odd ? ', y la descontada va a uno de ellos.' : '.');
   } else {
     msg += ` Cada jugador se lleva <b>${cards(half)}</b> al fondo de su mazo.`;
@@ -972,4 +1197,322 @@ function miti() {
   document.getElementById('mitiOut').innerHTML = msg + ' Después, saque.';
 }
 [mitiL, mitiR, mitiWho].forEach(n => n.addEventListener('input', miti));
+dropdown(mitiWho);
 miti();
+
+/* ============================================================
+   6) MARCADOR DE PARTIDA
+   Anota una partida real aplicando las reglas de las secciones 16 y 17
+   ============================================================ */
+const board = document.getElementById('score');
+const GAMES = { larga: { chips: 10, goal: 50 }, corta: { chips: 5, goal: 25 } };
+const COLORS = { red: 'Roja', green: 'Verde', blue: 'Azul' };
+const points = pl => pl.n + pl.w + 5 * pl.k; // blanca vale 1, negra vale 5
+
+/* La partida se recuerda en el dispositivo */
+let game = null;
+try {
+  const saved = JSON.parse(localStorage.getItem('chin-marcador'));
+  if (saved && GAMES[saved.type] && saved.players?.length === 2 && Array.isArray(saved.log)) game = saved;
+} catch (e) {}
+const saveGame = () => {
+  try { game ? localStorage.setItem('chin-marcador', JSON.stringify(game)) : localStorage.removeItem('chin-marcador'); } catch (e) {}
+};
+
+/* Quita puntos al que pierde: primero fichas normales, después blancas y, si hace falta, cambia una negra por 5 normales */
+function pay(pl, stake) {
+  let part = Math.min(pl.n, stake); pl.n -= part; stake -= part;
+  part = Math.min(pl.w, stake); pl.w -= part; stake -= part;
+  while (stake > 0 && pl.k > 0) {
+    pl.k--;
+    part = Math.min(5, stake); pl.n += 5 - part; stake -= part;
+  }
+}
+
+/* Cierra una ronda: w es quién ganó (0 o 1) y bets lo que apostó cada uno (0 = todo, sin premio) */
+function playRound(w, bets) {
+  game.past.push(JSON.stringify({ players: game.players, log: game.log, over: game.over }));
+  const win = game.players[w], lose = game.players[1 - w], bet = bets[w];
+  const allIn = bet === points(win), prize = [];
+  if (bet > 0) {
+    win.n += bet; prize.push('+' + bet);
+    if (allIn) { win.k++; prize.push('negra (+5)'); }
+  }
+  win.streak++;
+  if (bet > 0 && win.streak > 1) { win.w++; prize.push('blanca (+1)'); }
+  pay(lose, bets[1 - w] || points(lose));
+  lose.streak = 0;
+  game.log.push({ bets, winner: w, prize: prize.join(', ') || 'sin premio (apostó 0)', points: game.players.map(points) });
+  if (points(win) >= GAMES[game.type].goal || points(lose) === 0) game.over = w;
+}
+
+/* Formulario para empezar */
+function renderSetup() {
+  const player = i => `<fieldset><legend>Jugador ${i + 1}</legend>
+    <div class="field"><label for="name${i}">Nombre</label><input type="text" id="name${i}" name="name${i}" maxlength="14" autocomplete="off" placeholder="Jugador ${i + 1}"></div>
+    <div class="field"><span>Color de fichas</span><div class="swatches">${Object.entries(COLORS).map(([color, name]) =>
+      `<label><input type="radio" name="color${i}" value="${color}"${color === ['blue', 'red'][i] ? ' checked' : ''}><span class="dot" style="background:var(--c-chip-${color})"></span>${name}</label>`).join('')}</div></div>
+  </fieldset>`;
+  board.innerHTML = `<form>
+    <div class="field"><span id="typeLbl">Partida</span><select name="type" aria-labelledby="typeLbl"><option value="larga">Larga: 10 fichas, meta 50</option><option value="corta">Corta: 5 fichas, meta 25</option></select></div>
+    <div class="score-players">${player(0)}${player(1)}</div>
+    <button type="submit" class="action primary">Empezar partida</button>
+  </form>`;
+  const form = board.querySelector('form');
+  dropdown(form.elements.type);
+  /* Los dos no pueden elegir el mismo color */
+  const lock = () => [0, 1].forEach(i => {
+    const other = form.elements['color' + (1 - i)].value;
+    form.querySelectorAll(`input[name="color${i}"]`).forEach(r => r.disabled = r.value === other);
+  });
+  form.addEventListener('change', lock);
+  lock();
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const data = new FormData(form), type = data.get('type');
+    game = {
+      type, log: [], past: [], over: null,
+      players: [0, 1].map(i => ({ name: data.get('name' + i).trim() || `Jugador ${i + 1}`, color: data.get('color' + i), n: GAMES[type].chips, w: 0, k: 0, streak: 0, bet: 1 }))
+    };
+    saveGame(); renderGame();
+  });
+}
+
+/* Partida en curso: pilas de fichas, apuestas, botones e historial */
+function renderGame() {
+  const { goal } = GAMES[game.type], playing = game.over === null;
+  const player = (pl, i) => `<div class="score-player" data-p="${i}">
+    <h4></h4><p class="score-points">${points(pl)} <small>puntos</small></p>
+    <p class="score-detail">Normales: ${pl.n} · Blancas: ${pl.w} · Negras: ${pl.k}</p>` + (playing ? `
+    <div class="field"><label for="bet${i}">Apuesta</label>
+      <span class="stepper"><button type="button" data-step="-1" aria-label="Apostar una menos"><span class="ms">remove</span></button><input type="text" class="num-in bet" id="bet${i}" value="${Math.min(pl.bet, points(pl))}" data-max="${points(pl)}" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off"><button type="button" data-step="1" aria-label="Apostar una más"><span class="ms">add</span></button></span></div>
+    <button type="button" class="action all">Apostar todo</button>
+    <button type="button" class="action primary win"></button>` : '') + `</div>`;
+  board.innerHTML = `<p class="score-status" aria-live="polite"></p>
+    <svg class="score-chart" viewBox="0 0 330 250" role="img" aria-label="Fichas de cada jugador"></svg>
+    <div class="score-players">${game.players.map(player).join('')}</div>
+    <div class="score-actions">
+      <button type="button" class="action undo"${game.past.length ? '' : ' disabled'}><span class="ms">undo</span><span>Deshacer</span></button>
+      ${playing ? '<button type="button" class="action finish">Terminar partida</button>' : ''}
+      <button type="button" class="action new">Partida nueva</button>
+    </div>
+    <div class="score-confirm" hidden><p></p><button type="button" class="action primary yes">Sí</button><button type="button" class="action no">No</button></div>
+    ${game.log.length ? '<div class="tbl"><table><thead><tr><th>Ronda</th><th>Apuestas</th><th>Gana</th><th></th><th></th></tr></thead><tbody></tbody></table></div>' : ''}`;
+
+  /* Los nombres se escriben como texto (nunca como HTML) */
+  const names = game.players.map(pl => pl.name);
+  board.querySelectorAll('.score-player').forEach((box, i) => {
+    box.querySelector('h4').textContent = names[i];
+    if (playing) box.querySelector('.win').textContent = 'Ganó ' + names[i];
+  });
+  let status = `Ronda ${game.log.length + 1} · meta: ${goal} puntos. Anoten las apuestas y, al terminar, toquen quién ganó. Apostar 0 es apostar todo sin premio.`;
+  if (game.over === 'tie') status = 'Partida terminada: empate.';
+  else if (!playing) {
+    const win = game.players[game.over], lose = game.players[1 - game.over];
+    const why = points(win) >= goal ? 'Llegó a la meta.' : points(lose) === 0 ? `${lose.name} se quedó sin fichas.` : 'Tenía más puntos al terminar.';
+    status = `¡${win.name} ganó la partida! ${why}`;
+  }
+  board.querySelector('.score-status').textContent = status;
+
+  /* Pilas de fichas: la escala se achica si alguien pasa la meta */
+  const svg = board.querySelector('.score-chart');
+  const base = 200, u = 170 / Math.max(goal, ...game.players.map(points)), line = base - goal * u;
+  el(svg, 'line', { class: 'goal', x1: 10, y1: line, x2: 320, y2: line });
+  text(svg, 165, line - 6, 'Meta: ' + goal, 'mut');
+  el(svg, 'line', { class: 'floor', x1: 10, y1: base + 11, x2: 320, y2: base + 11 });
+  game.players.forEach((pl, i) => {
+    const x = [85, 245][i];
+    const top = chipStack(svg, x, base, 42, '--c-chip-' + pl.color)(pl.n, pl.w, pl.k, u);
+    if (points(pl)) text(svg, x, top - 14, points(pl), 'title');
+    text(svg, x, 236, pl.name, 'title');
+  });
+
+  if (!game.log.length) return;
+  const head = board.querySelectorAll('thead th');
+  head[3].textContent = names[0]; head[4].textContent = names[1];
+  const body = board.querySelector('tbody');
+  game.log.forEach((round, i) => {
+    const row = body.insertRow();
+    [i + 1, round.bets.join(' / '), `${names[round.winner]}: ${round.prize}`, ...round.points].forEach(v => row.insertCell().textContent = v);
+  });
+}
+
+/* Botones del marcador (un solo oyente, porque el contenido se vuelve a dibujar) */
+let pending = null; // acción que espera confirmación
+board.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn || !game) return;
+  const box = btn.closest('.score-player');
+  const inputs = [...board.querySelectorAll('.bet')];
+  const ask = (question, action) => {
+    pending = action;
+    const confirm = board.querySelector('.score-confirm');
+    confirm.querySelector('p').textContent = question;
+    confirm.hidden = false;
+    confirm.querySelector('.no').focus();
+  };
+  if (btn.matches('.all')) {
+    const input = box.querySelector('.bet');
+    input.value = input.dataset.max;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  } else if (btn.matches('.win')) {
+    if (inputs.some(input => input.value === '')) { board.querySelector('.score-status').textContent = 'Falta una apuesta: escriban las dos antes de marcar quién ganó.'; return; }
+    playRound(Number(box.dataset.p), inputs.map(input => Number(input.value)));
+    saveGame(); renderGame();
+  } else if (btn.matches('.undo')) {
+    Object.assign(game, JSON.parse(game.past.pop()));
+    saveGame(); renderGame();
+  } else if (btn.matches('.finish')) {
+    ask('¿Terminar la partida ahora? Gana quien tenga más puntos.', () => {
+      game.past.push(JSON.stringify({ players: game.players, log: game.log, over: game.over }));
+      const [a, b] = game.players.map(points);
+      game.over = a === b ? 'tie' : a > b ? 0 : 1;
+      saveGame(); renderGame();
+    });
+  } else if (btn.matches('.new')) {
+    ask('¿Borrar esta partida y empezar otra?', () => { game = null; saveGame(); renderSetup(); });
+  } else if (btn.matches('.yes')) {
+    pending?.();
+  } else if (btn.matches('.no')) {
+    board.querySelector('.score-confirm').hidden = true;
+  }
+});
+board.addEventListener('input', e => {
+  if (!game || !e.target.matches('.bet')) return;
+  game.players[Number(e.target.closest('.score-player').dataset.p)].bet = Number(e.target.value);
+  saveGame();
+});
+game ? renderGame() : renderSetup();
+
+/* ============================================================
+   7) BUSCADOR DE TODO EL REGLAMENTO
+   ============================================================ */
+const finder = document.getElementById('finder'), finderInput = document.getElementById('finderInput');
+const finderList = document.getElementById('finderList'), finderInfo = document.getElementById('finderInfo');
+/* Compara sin mayúsculas ni acentos, letra por letra (así las posiciones coinciden con el texto original) */
+const norm = str => [...str].map(c => c.normalize('NFD')[0].toLowerCase()).join('');
+
+/* Primera posición en la que word aparece al comienzo de una palabra (así "miti" no encuentra "permitido") */
+function wordStart(str, word, from = 0) {
+  for (let i = str.indexOf(word, from); i >= 0; i = str.indexOf(word, i + 1)) if (i === 0 || !/[\p{L}\p{N}]/u.test(str[i - 1])) return i;
+  return -1;
+}
+
+/* Junta los títulos, párrafos, filas y recuadros de todas las secciones */
+function pieces() {
+  const out = [];
+  document.querySelectorAll('section[data-icon]').forEach(sec => {
+    const [num, title] = sec.querySelectorAll('h2 span');
+    const label = num.textContent + ' · ' + title.textContent;
+    out.push({ label, node: sec.querySelector('h2'), text: title.textContent, head: true });
+    sec.querySelectorAll('h3, p, li, figcaption, tbody tr, .call > div, .tile > div, .calc h4').forEach(node => {
+      if (node.parentElement.closest('li, tbody tr, .call > div, .tile > div, .score') || node.id === 'noCases') return;
+      const split = node.matches('tr, .call > div, .tile > div, ol.steps li');
+      const parts = split ? [...node.childNodes].map(n => n.textContent.trim()).filter(Boolean) : [node.textContent];
+      out.push({ label, node, text: parts.join(node.matches('tr') ? ' — ' : ': ').replace(/\s+/g, ' ').trim() });
+    });
+  });
+  return out;
+}
+
+/* Fragmento del texto alrededor de lo encontrado, con las coincidencias resaltadas */
+function snippet(str, words) {
+  const plainStr = norm(str), found = new Array(str.length).fill(false);
+  words.forEach(word => {
+    for (let i = wordStart(plainStr, word); i >= 0; i = wordStart(plainStr, word, i + word.length)) found.fill(true, i, i + word.length);
+  });
+  const from = Math.max(0, found.indexOf(true) - 40), to = Math.min(str.length, from + 140);
+  const out = document.createElement('span');
+  if (from) out.append('…');
+  for (let i = from, j = from; i < to; i = j) {
+    while (j < to && found[j] === found[i]) j++;
+    if (found[i]) { const mark = document.createElement('mark'); mark.textContent = str.slice(i, j); out.append(mark); }
+    else out.append(str.slice(i, j));
+  }
+  if (to < str.length) out.append('…');
+  return out;
+}
+
+/* Cierra la ventana, va hasta el texto y lo resalta un momento */
+function jumpTo(node) {
+  finder.close();
+  if (node.hidden) { // fila escondida por el buscador de la sección 18
+    const local = document.getElementById('search');
+    local.value = '';
+    local.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  node.scrollIntoView({ block: 'center' });
+  node.classList.add('found');
+  setTimeout(() => node.classList.remove('found'), 2600);
+}
+
+function findInRules() {
+  const words = norm(finderInput.value).split(/\s+/).filter(Boolean);
+  finderList.replaceChildren();
+  if (words.join('').length < 2) { finderInfo.textContent = 'Escribe al menos 2 letras. Por ejemplo: MITI, saque o comodín.'; return; }
+  const hits = pieces().filter(hit => { const t = norm(hit.text); return words.every(word => wordStart(t, word) >= 0); });
+  hits.sort((a, b) => !!b.head - !!a.head); // primero las secciones que se llaman así
+  finderInfo.textContent = hits.length === 0 ? 'No hay resultados.' : hits.length === 1 ? '1 resultado' : hits.length + ' resultados';
+  hits.forEach(hit => {
+    const li = document.createElement('li'), btn = document.createElement('button'), where = document.createElement('b');
+    btn.type = 'button';
+    where.textContent = hit.label;
+    btn.append(where, snippet(hit.text, words));
+    btn.addEventListener('click', () => jumpTo(hit.node));
+    li.append(btn);
+    finderList.append(li);
+  });
+}
+
+function openFinder() {
+  setMenu(false);
+  finder.showModal();
+  findInRules();
+  finderInput.select();
+}
+document.getElementById('findBtn').addEventListener('click', openFinder);
+document.getElementById('finderClose').addEventListener('click', () => finder.close());
+finder.addEventListener('click', e => { if (e.target === finder) finder.close(); }); // tocar fuera cierra
+finderInput.addEventListener('input', findInRules);
+finderInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); finderList.querySelector('button')?.click(); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); finderList.querySelector('button')?.focus(); }
+});
+addEventListener('keydown', e => {
+  const typing = e.target.matches('input, select, textarea');
+  if (!finder.open && ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); openFinder(); }
+});
+
+/* Botón propio para borrar lo escrito en los buscadores (reemplaza la X del navegador) */
+document.querySelectorAll('.search').forEach(box => {
+  const input = box.querySelector('input'), clear = box.querySelector('.clear');
+  input.addEventListener('input', () => clear.hidden = !input.value);
+  clear.addEventListener('click', () => {
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  });
+});
+
+/* ============================================================
+   8) IMPRIMIR LA CHULETA Y USAR SIN INTERNET
+   ============================================================ */
+/* Marca la página para que al imprimir salga solo la sección 20 (ver styles.css) */
+document.getElementById('cheatBtn').addEventListener('click', () => {
+  document.documentElement.classList.add('print-cheat');
+  window.print();
+});
+addEventListener('afterprint', () => document.documentElement.classList.remove('print-cheat'));
+
+/* Instala sw.js y le pasa los archivos que usa esta página para que los guarde en el dispositivo */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data === 'guardado') document.getElementById('offlineNote').hidden = false;
+  });
+  navigator.serviceWorker.register('sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    /* El PDF va en la lista para que la copia guardada se actualice cuando se sube una versión nueva */
+    .then(reg => reg.active.postMessage([location.href.split('#')[0], new URL(PDF, location.href).href,
+      ...[...document.querySelectorAll('link[rel="stylesheet"], script[src]')].map(n => n.href || n.src)]))
+    .catch(() => {});
+}

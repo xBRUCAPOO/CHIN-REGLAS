@@ -1,0 +1,13 @@
+{
+  "name": "CHIN - Reglamento Oficial",
+  "short_name": "CHIN",
+  "description": "Reglamento de CHIN: dos jugadores, dos carriles y muy poca paciencia.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
