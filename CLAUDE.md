@@ -24,9 +24,10 @@ Además, los cambios muy grandes o arriesgados se consultan antes de hacerlos.
 | `script.js` | Animaciones e interfaz |
 | `compartir.png` | Imagen de 1200×630 que aparece al compartir el enlace. Se dibujó con las funciones de `script.js`; si se rehace, subir el `?v=` de `og:image` |
 | `sw.js` | Guarda la web en el dispositivo para usarla sin internet |
-| `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | Para instalar la web en el celular |
+| `manifest.webmanifest` | La web es una app instalable (PWA). Sus colores son copias de `--c-bg` oscuro (excepción aprobada: ahí no hay variables CSS) |
+| `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | Íconos de la app: `Icon.png` ampliado por números enteros (es pixel art) y centrado en un cuadrado. Si cambia `Icon.png`, rehacerlos |
 | `CHIN-Reglamento-Oficial.pdf` | El PDF original (V.2.7, 23 páginas). Lo usan los botones Descargar e Imprimir |
-| `Icon.png` | Ícono del juego (dorso de carta): favicon y header |
+| `Icon.png` | Ícono del juego (dorso de carta): favicon, header y base de los íconos de la app. Usar siempre este, no dibujar otro |
 | `README.md` | Título del repositorio |
 
 No hay build, dependencias ni tests. Se abre `index.html` en el navegador; para probar descargar e imprimir como en producción, servir la carpeta por HTTP (`python -m http.server`). Las fuentes e íconos necesitan internet.
@@ -45,7 +46,10 @@ En orden: etiquetas para compartir → `<defs>` SVG (cartas, palos, figuras, man
 - **Secciones:** `<section id="sNN" data-icon="nombre">` con `<h2><span class="num">NN</span><span>Título</span></h2>`. El índice lateral, el índice del contenido y el ícono del título se generan solos a partir de eso.
 - **Temas:** cada color se define una sola vez con `light-dark(claro, oscuro)`; el switch solo cambia `data-theme` en `<html>` y se guarda en `localStorage` (`chin-tema`). Las cartas se mantienen claras en ambos temas.
 - **Animaciones:** cada `<figure class="scene" data-scene="x" data-note="pie">` se monta con `SCENES.x`, que devuelve `{ size: [ancho, alto], reset(), steps: [[ms, explicación, acción]] }`. El motor (`mount`) recorre los pasos, funde a transparente, llama a `reset()` sin transiciones y repite. Solo avanzan las escenas visibles.
-- **Ayudas propias de la web** (no están en el PDF): calculadora de MITI, buscador general y de situaciones, escalera que se puede tocar, animación del pago de un CHIN, partida de ejemplo con pilas de fichas, marcador para partidas reales, enlaces en las palabras clave e impresión de la chuleta.
+- **Ayudas propias de la web** (no están en el PDF): calculadora de MITI, buscador general (barra fija bajo el header) y de situaciones, escalera que se puede tocar, animación del pago de un CHIN, partida de ejemplo con pilas de fichas, marcador para partidas reales, enlaces en las palabras clave, impresión de la chuleta y botón «Instalar app».
+- **Lo fijo de arriba** mide `--top-h` (header + barra del buscador): usar esa variable, no `--bar-h`, para lo que tenga que quedar debajo.
+- **Fichas apiladas:** `chipStack()` las dibuja planas (rectángulos redondeados) para la partida de ejemplo y el marcador; con ritmo 0 no anima.
+- **Marcador animado:** `renderGame(from)` anima desde las fichas anteriores; el resto (cartel, tarjetas, festejo) está en `showRound` / `showEnd` y en «Animaciones del marcador» de `styles.css`.
 - **Palabras clave:** se enlazan solas a partir de la lista `TERMS` de `script.js`. Cuando «CHIN» es el nombre del juego (no la jugada), envolverlo en `<span class="no-term">`.
 - **Controles:** nada con aspecto del navegador. Menús con `dropdown()`, números con `.stepper` + `.num-in`, ayudas con `data-tip` (no `title`).
 
@@ -55,7 +59,8 @@ En orden: etiquetas para compartir → `<defs>` SVG (cartas, palos, figuras, man
 - Al modificar `styles.css` o `script.js`, subir el `?v=` de sus enlaces en `index.html`.
 - Las escenas se montan de a una y las mueve un reloj (`setInterval`), no `requestAnimationFrame`: redibujar en cada fotograma gastaba mucha CPU.
 - La velocidad base de las escenas es `SPEED` en `script.js` (hoy 1,25); las transiciones de `styles.css` ya están divididas por ese número. La que elige el lector llega al CSS como `--vel`: las transiciones y retardos nuevos de una escena deben dividirse por ella.
-- La barra de avance salta a un paso rehaciendo los anteriores desde `reset()`: un paso no puede depender de nada que `reset()` no restablezca.
+- Los botones Anterior y Siguiente saltan a un paso rehaciendo los anteriores desde `reset()`: un paso no puede depender de nada que `reset()` no restablezca. No hay barra de avance (se quitó a pedido).
+- La explicación y los textos del dibujo que aparecen o cambian en un paso entran animados solos (`appear()` en el motor); no hace falta hacerlo en cada escena.
 - La portada tiene su alto reservado (`.hero .scene:empty`) para que el contenido no salte al cargar.
 - No hay pantalla de carga: el primer contenido aparece en ~1 s en 4G lenta y una pantalla solo lo demoraría.
 

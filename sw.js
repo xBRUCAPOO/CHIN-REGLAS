@@ -3,7 +3,7 @@
    Con internet siempre se pide la versión nueva; la copia guardada solo se usa si no hay conexión. */
 const CACHE = 'chin-sin-internet';
 /* Archivos fijos. styles.css, script.js (con su ?v=) y Google Fonts los informa la propia página */
-const BASE = ['./', 'Icon.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'CHIN-Reglamento-Oficial.pdf'];
+const BASE = ['./', 'Icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'manifest.webmanifest', 'CHIN-Reglamento-Oficial.pdf'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(cache => cache.addAll(BASE)).then(() => self.skipWaiting()));

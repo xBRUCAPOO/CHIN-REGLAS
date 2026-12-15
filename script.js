@@ -98,39 +98,99 @@ function badge(p, x, y, n, cls = '') {
   return g;
 }
 const show = (node, on = true) => { node.style.opacity = on ? 1 : 0; };
-/* Pila de fichas acostadas (vistas de costado); se usa en la partida de ejemplo y en el marcador.
+/* Pila de fichas planas (2D): rectángulos de bordes redondeados apilados. La usan la partida de ejemplo y el marcador.
    De abajo hacia arriba: normales del color del jugador, blancas y negras. La negra vale 5 puntos y por eso
-   es 5 veces más gruesa: la altura de la pila siempre equivale a los puntos.
-   Devuelve set(normales, blancas, negras, altoDeUnPunto), que informa dónde quedó la punta de la pila */
-function chipStack(svg, x, base, a, color) {
-  const b = a * .2; // achatamiento de la cara de arriba
-  const layers = [0, 1, 2].map(() => el(svg, 'g'));
+   es 5 veces más alta: la altura de la pila siempre equivale a los puntos.
+   Devuelve set(normales, blancas, negras, altoDeUnPunto, ritmo), que informa dónde quedó la punta de la pila.
+   Con ritmo 0 acomoda sin animar; con otro número, las que llegan caen y rebotan y las que se van salen volando */
+function chipStack(parent, x, base, a, color) {
+  const layers = [0, 1, 2].map(() => el(parent, 'g'));
   const chips = [[], [], []], before = [0, 0, 0];
   const fills = [color, '--c-chip-white', '--c-chip-black'];
-  const draw = (g, h, fill) => {
-    const mark = fill === '--c-chip-white' ? '--c-chip-blue' : '--c-chip-white';
+  /* Posición de una ficha; el origen es el centro de su base, así el aplastón del rebote queda apoyado */
+  const at = (y, sx = 1, sy = 1, r = 0, dx = 0) => `translate(${x + dx}px, ${y}px) rotate(${r}deg) scale(${sx}, ${sy})`;
+  const draw = (g, h, i) => {
+    const gap = Math.min(1.6, h * .25), tall = h - gap;
     g.replaceChildren();
-    el(g, 'path', { class: 'stack-part', d: `M${-a} ${-h}V0A${a} ${b} 0 0 0 ${a} 0V${-h}`, style: `fill: var(${fill})` });
-    [-.6, 0, .6].forEach(k => el(g, 'rect', { x: k * a - 4, y: -h + b * Math.sqrt(1 - k * k), width: 8, height: h, style: `fill: var(${mark})` }));
-    el(g, 'ellipse', { class: 'stack-part', cx: 0, cy: -h, rx: a, ry: b, style: `fill: var(${fill})` });
+    el(g, 'rect', { class: 'coin', x: -a, y: -tall, width: 2 * a, height: tall, rx: Math.min(tall / 2, 7), style: `fill: var(${fills[i]})` });
+    if (i === 2 && tall > 11) text(g, 0, -tall / 2 + 4, '5', 'coin-t');
   };
-  return (n, w, k, u) => {
-    let y = base;
-    [n, w, k].forEach((count, i) => {
+  /* Caída con gravedad: baja estirada y girada, se aplasta al tocar, rebota y se asienta */
+  const fall = (g, to, side, wait, rate) => g.animate([
+    { transform: at(-12, .85, 1.5, side * 9), opacity: 0, easing: 'cubic-bezier(.5, 0, 1, .6)' },
+    { opacity: 1, offset: .14 },
+    { transform: at(to), offset: .56, easing: 'ease-out' },
+    { transform: at(to, 1.2, .5), offset: .66, easing: 'ease-out' },
+    { transform: at(to - 14, .94, 1.14, -side * 3), offset: .8, easing: 'ease-in' },
+    { transform: at(to, 1.07, .84), offset: .91, easing: 'ease-out' },
+    { transform: at(to) }
+  ], { duration: 640 / rate, delay: wait / rate, fill: 'backwards' });
+  /* La que se pierde salta hacia un costado, gira y desaparece */
+  const fly = (g, from, side, wait, rate) => g.animate([
+    { transform: at(from), opacity: 1, easing: 'ease-out' },
+    { transform: at(from - 30, 1.05, .95, side * 16, side * a * .5), opacity: 1, offset: .35, easing: 'ease-in' },
+    { transform: at(from + 45, .55, .55, side * 110, side * a * 2), opacity: 0 }
+  ], { duration: 600 / rate, delay: wait / rate, fill: 'backwards' });
+  /* La que sigue en la pila pero cambia de altura (porque debajo se sacaron o pusieron otras) */
+  const slide = (g, from, to, wait, rate) => g.animate([
+    { transform: at(from), easing: 'cubic-bezier(.5, 0, .8, .6)' },
+    { transform: at(to), offset: .72, easing: 'ease-out' },
+    { transform: at(to, 1.1, .8), offset: .85, easing: 'ease-out' },
+    { transform: at(to) }
+  ], { duration: 520 / rate, delay: wait / rate, fill: 'backwards' });
+
+  return (n, w, k, u, rate = 0) => {
+    const counts = [n, w, k];
+    const added = counts.reduce((sum, c, i) => sum + Math.max(0, c - before[i]), 0);
+    const removed = counts.reduce((sum, c, i) => sum + Math.max(0, before[i] - c), 0);
+    /* Caen una detrás de otra, sin que una pila grande se haga eterna */
+    const gapIn = Math.min(45, 620 / (added || 1)), gapOut = Math.min(40, 360 / (removed || 1));
+    let y = base, incoming = 0, outgoing = 0;
+    /* Las que se van salen de arriba hacia abajo: primero las negras, después blancas y normales */
+    for (let i = 2; i >= 0; i--) {
+      for (let j = before[i] - 1; j >= counts[i]; j--) {
+        const g = chips[i][j];
+        g.getAnimations().forEach(x => x.cancel());
+        g.style.opacity = 0;
+        if (rate) fly(g, g.top, outgoing % 2 ? 1 : -1, outgoing++ * gapOut, rate);
+      }
+    }
+    counts.forEach((count, i) => {
       const h = i === 2 ? 5 * u : u;
-      while (chips[i].length < count) { const g = group(layers[i], x, y - 40, 1, 0, 0); chips[i].push(g); }
-      chips[i].forEach((g, j) => {
-        if (g.dataset.h !== String(h)) { draw(g, h, fills[i]); g.dataset.h = h; }
-        const on = j < count;
-        /* Las fichas nuevas caen una detrás de otra */
-        g.style.transitionDelay = on && j >= before[i] ? `calc(${(j - before[i]) * 20}ms / var(--vel, 1))` : '0s';
-        put(g, x, on ? y - j * h : y - count * h - 30, 1, 0, on ? 1 : 0);
+      while (chips[i].length < count) chips[i].push(el(layers[i], 'g'));
+      chips[i].slice(0, count).forEach((g, j) => {
+        if (g.dataset.h !== String(h)) { draw(g, h, i); g.dataset.h = h; }
+        const from = g.top, to = y - j * h;
+        g.getAnimations().forEach(x => x.cancel());
+        g.style.transform = at(to);
+        g.style.opacity = 1;
+        g.top = to;
+        if (!rate) return;
+        if (j >= before[i]) fall(g, to, j % 2 ? 1 : -1, (removed ? 260 : 0) + incoming++ * gapIn, rate);
+        else if (from !== to) slide(g, from, to, 180, rate);
       });
       before[i] = count;
       y -= count * h;
     });
     return y;
   };
+}
+
+/* Hace correr un número del valor anterior al nuevo en ms milisegundos (0: lo pone directo).
+   Usa requestAnimationFrame solo mientras dura la cuenta */
+function countTo(node, to, ms = 0) {
+  cancelAnimationFrame(node.tween);
+  const from = Number(node.dataset.v ?? to);
+  node.dataset.v = to;
+  if (!ms || from === to) { node.textContent = to; return; }
+  node.textContent = from;
+  const t0 = performance.now();
+  const tick = now => {
+    const k = Math.max(0, Math.min(1, (now - t0) / ms));
+    node.textContent = Math.round(from + (to - from) * (1 - (1 - k) ** 3));
+    if (k < 1) node.tween = requestAnimationFrame(tick);
+  };
+  node.tween = requestAnimationFrame(tick);
 }
 
 /* ============================================================
@@ -709,20 +769,24 @@ const SCENES = {
     };
   },
 
-  /* Ejemplo de partida: cada barra es una pila de fichas acostadas del color del jugador */
+  /* Ejemplo de partida: cada barra es una pila de fichas planas del color del jugador */
   match(svg, ctl, narrow) {
     const at = (wide, small) => narrow ? small : wide;
     const rows = document.querySelectorAll('#matchTable tbody tr');
     const mid = at(300, 165), [xa, xb] = at([200, 400], [92, 238]), a = at(46, 38);
-    const base = 268, u = 4.4, goal = base - 50 * u; // cada punto mide u de alto
+    const base = 362, u = 6, goal = base - 50 * u; // cada punto mide u de alto
     el(svg, 'line', { class: 'goal', x1: at(100, 10), y1: goal, x2: at(500, 320), y2: goal });
     text(svg, mid, goal - 8, 'Meta: 50', 'mut');
-    el(svg, 'line', { class: 'floor', x1: at(100, 10), y1: base + a * .2 + 2, x2: at(500, 320), y2: base + a * .2 + 2 });
+    el(svg, 'line', { class: 'floor', x1: at(100, 10), y1: base + 3, x2: at(500, 320), y2: base + 3 });
     const players = [[xa, 'Ana', '--c-chip-blue'], [xb, 'Beto', '--c-chip-red']].map(([x, name, color]) => {
-      text(svg, x, 302, name, 'title');
+      text(svg, x, base + 27, name, 'title');
       const stack = chipStack(svg, x, base, a, color);
       const value = el(svg, 'text', { class: 'title mv' });
-      return (n, w, k) => { const top = stack(n, w, k, u); value.textContent = n + w + 5 * k; put(value, x, top - a * .2 - 8); };
+      return (n, w, k, rate) => {
+        const top = stack(n, w, k, u, rate);
+        put(value, x, top - 9);
+        countTo(value, n + w + 5 * k, rate ? 700 / rate : 0);
+      };
     });
     /* [normales, blancas, negras] de Ana y de Beto, y la explicación de cada momento */
     const data = [
@@ -733,12 +797,16 @@ const SCENES = {
       [[23, 1, 1], [1, 0, 1], 'Ronda 4 · 5 / 5 · gana Ana: +5 y una blanca (+1).'],
       [[29, 2, 1], [0, 0, 0], 'Ronda 5 · 6 / 6 (todo) · Ana: +6 y blanca (+1). Beto se quedó sin fichas.']
     ];
-    const set = i => data[i].slice(0, 2).forEach((counts, p) => players[p](...counts));
+    const set = (counts, rate) => players.forEach((player, p) => player(...counts[p], rate));
     const mark = i => rows.forEach((r, k) => r.classList.toggle('now', k === i));
     return {
-      size: at([600, 312], [330, 312]),
-      reset() { set(0); mark(-1); },
-      steps: data.map((d, i) => [i === 5 ? 3500 : 2100, d[2], () => { set(i); mark(i - 1); }])
+      size: at([600, 396], [330, 396]),
+      /* Arranca sin fichas: en el primer paso caen las 10 de cada uno */
+      reset() { set([[0, 0, 0], [0, 0, 0]], 0); mark(-1); },
+      steps: data.map((d, i) => [i === 5 ? 3500 : 2100, d[2], () => {
+        set(d, svg.classList.contains('no-anim') ? 0 : speed); // al saltar de paso se acomoda sin animar
+        mark(i - 1);
+      }])
     };
   }
 };
@@ -807,26 +875,38 @@ function nextSpeed() {
   paintSpeed();
 }
 
+/* Animación de aparición de los textos de las escenas (suben un poco mientras se ven), para que
+   se note qué texto es nuevo. Usa translate y no transform para no mover lo que ubica put() */
+function appear(node) {
+  node.animate([{ opacity: 0, translate: '0 10px', offset: 0 }], { duration: 420 / speed, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+}
+/* Lo que se lee en un texto del dibujo: nada si él o el grupo que lo contiene está oculto */
+function shownText(node) {
+  for (let n = node; n.tagName !== 'svg'; n = n.parentNode) if (n.style.opacity === '0') return '';
+  return node.textContent;
+}
+
 function mount(fig) {
-  /* Arma la estructura de la escena: dibujo, explicación, barra de avance, botones y nota */
+  /* Arma la estructura de la escena: dibujo, explicación, botones y nota */
   const narrow = narrowQuery.matches;
   const note = (narrow && fig.dataset.noteNarrow) || fig.dataset.note;
   const button = (cls, ic, tip) => `<button type="button" class="${cls}" aria-label="${tip}" data-tip="${tip}"><span class="ms">${ic}</span></button>`;
+  /* Botones de paso: más grandes y con su nombre escrito */
+  const stepButton = (cls, inner, label) => `<button type="button" class="step ${cls}" aria-label="${label}">${inner}</button>`;
   fig.innerHTML = `<div class="stage"><svg role="img"></svg></div>
     <div class="caption"></div>
     <div class="controls">
-      ${button('prev', 'skip_previous', 'Paso anterior')}
+      ${stepButton('prev', '<span class="ms">skip_previous</span>Anterior', 'Paso anterior')}
       ${button('play', 'pause', 'Pausar')}
-      ${button('next', 'skip_next', 'Paso siguiente')}
-      <input type="range" class="timeline" min="0" step="1" value="0" aria-label="Avance de la animación">
+      ${stepButton('next', 'Siguiente<span class="ms">skip_next</span>', 'Paso siguiente')}
       <button type="button" class="speed" data-tip="Velocidad"></button>
       ${button('again', 'replay', 'Volver a empezar')}
     </div>` + (note ? `<figcaption>${note}</figcaption>` : '');
   if (note) linkTerms(fig.querySelector('figcaption'), fig.closest('section')?.id);
   const stage = fig.querySelector('.stage'), svg = fig.querySelector('svg'), caption = fig.querySelector('.caption');
-  const playBtn = fig.querySelector('.play'), range = fig.querySelector('.timeline');
-  /* i = paso actual; done = ms de los pasos anteriores; t = ms dentro del paso */
-  const p = { narrow, visible: false, paused: false, held: false, dragging: false, t: 0, i: 0, done: 0, fading: false };
+  const playBtn = fig.querySelector('.play');
+  /* i = paso actual; t = ms dentro del paso */
+  const p = { narrow, visible: false, paused: false, held: false, t: 0, i: 0, fading: false };
 
   const icons = () => {
     const name = p.paused ? 'Reproducir' : 'Pausar';
@@ -835,7 +915,9 @@ function mount(fig) {
     playBtn.dataset.tip = name;
   };
   /* Pausa la escena y muestra un texto propio (lo usa la escalera al tocar un número) */
-  const hold = msg => { p.paused = p.held = true; p.fading = false; stage.classList.remove('is-fading'); caption.textContent = msg; icons(); };
+  const hold = msg => { p.paused = p.held = true; p.fading = false; stage.classList.remove('is-fading'); say(msg); icons(); };
+  /* Cambia la explicación de abajo del dibujo, con su animación de aparición */
+  const say = msg => { caption.textContent = msg; appear(caption); };
 
   const scene = SCENES[fig.dataset.scene](svg, { hold }, narrow);
   const [w, h] = scene.size;
@@ -845,18 +927,14 @@ function mount(fig) {
   if (svg.querySelector('[role="button"]')) svg.setAttribute('role', 'group');
   /* Tope de ancho para que los dibujos angostos no queden gigantes */
   if (w <= 400) svg.style.maxWidth = (narrow ? w * 1.3 : w) + 'px';
-  /* Momento en el que empieza cada paso */
-  const starts = [];
-  const total = scene.steps.reduce((sum, s) => { starts.push(sum); return sum + s[0]; }, 0);
-  range.max = total;
-
-  /* Pone la barra de avance en un momento dado */
-  const paint = ms => {
-    range.value = ms;
-    range.style.setProperty('--p', ms / total * 100 + '%');
-    range.setAttribute('aria-valuetext', `Paso ${p.i + 1} de ${scene.steps.length}`);
+  /* Ejecuta un paso; los textos del dibujo que aparecen o cambian entran animados */
+  const run = i => {
+    say(scene.steps[i][1]);
+    const texts = [...svg.querySelectorAll('text:not(.c-num, .c-com, .coin-t)')];
+    const before = texts.map(shownText);
+    scene.steps[i][2]?.();
+    texts.forEach((node, k) => { const now = shownText(node); if (now && now !== before[k]) appear(node); });
   };
-  const run = i => { caption.textContent = scene.steps[i][1]; scene.steps[i][2]?.(); };
   /* Salta a un paso: rearma sin animar todo lo anterior y anima solo el paso elegido */
   const go = i => {
     svg.classList.add('no-anim');
@@ -864,38 +942,27 @@ function mount(fig) {
     for (let k = 0; k < i; k++) scene.steps[k][2]?.();
     svg.getBoundingClientRect();
     svg.classList.remove('no-anim');
-    Object.assign(p, { i, t: 0, done: starts[i], fading: false, held: false });
+    Object.assign(p, { i, t: 0, fading: false, held: false });
     stage.classList.remove('is-fading');
     run(i);
   };
-  const restart = () => { go(0); paint(0); };
-  /* Lleva la animación al momento elegido con la barra */
-  const seek = ms => {
-    ms = Math.max(0, Math.min(ms, total - 1));
-    let i = starts.length - 1;
-    while (starts[i] > ms) i--;
-    if (i !== p.i || p.fading || p.held) go(i);
-    p.t = ms - starts[i];
-    paint(ms);
-  };
+  const restart = () => go(0);
   /* Botones de paso: avanzan o retroceden de a uno y dejan la escena en pausa para mirarla */
   const stepBy = d => {
-    const n = scene.steps.length, i = (p.i + d + n) % n;
+    const n = scene.steps.length;
     p.paused = true;
-    go(i);
-    paint(starts[i]);
+    go((p.i + d + n) % n);
     icons();
   };
 
   p.tick = dt => {
-    if (!p.visible || p.paused || p.dragging) return;
+    if (!p.visible || p.paused) return;
     p.t += dt;
     if (p.fading) { if (p.t >= FADE) restart(); return; }
-    paint(Math.min(p.done + p.t, total));
     if (p.t < scene.steps[p.i][0]) return;
     p.t = 0;
-    if (p.i < scene.steps.length - 1) { p.done += scene.steps[p.i][0]; run(++p.i); }
-    else { p.fading = true; paint(total); stage.classList.add('is-fading'); }
+    if (p.i < scene.steps.length - 1) run(++p.i);
+    else { p.fading = true; stage.classList.add('is-fading'); }
   };
 
   playBtn.addEventListener('click', () => {
@@ -909,19 +976,6 @@ function mount(fig) {
   fig.querySelector('.next').addEventListener('click', () => stepBy(1));
   fig.querySelector('.speed').addEventListener('click', nextSpeed);
   fig.querySelector('.again').addEventListener('click', () => { p.paused = false; restart(); icons(); });
-  /* Arrastrar la barra: mientras se toca, el reloj no avanza; al soltar sigue desde ahí */
-  const release = () => p.dragging = false;
-  range.addEventListener('pointerdown', () => {
-    p.dragging = true;
-    addEventListener('pointerup', release, { once: true });
-    addEventListener('pointercancel', release, { once: true });
-  });
-  range.addEventListener('input', () => seek(Number(range.value)));
-  /* Con el teclado, las flechas saltan de paso en paso */
-  range.addEventListener('keydown', e => {
-    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
-    if (d) { e.preventDefault(); stepBy(d); }
-  });
 
   restart();
   icons();
@@ -1053,6 +1107,10 @@ function syncTheme() {
   const theme = document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
   sw.checked = theme === 'dark';
   document.getElementById('themeIcon').textContent = sw.checked ? 'dark_mode' : 'light_mode';
+  /* Color de la barra del sistema (app instalada y celulares): el fondo de la página en cada tema */
+  const bar = document.getElementById('themeColor');
+  bar.style.color = 'var(--c-bg)';
+  bar.content = getComputedStyle(bar).color;
 }
 sw.addEventListener('change', () => {
   const theme = sw.checked ? 'dark' : 'light';
@@ -1229,9 +1287,12 @@ function pay(pl, stake) {
   }
 }
 
+/* Foto de la partida antes de un cambio, para poder deshacerlo */
+const snapshot = () => JSON.stringify({ players: game.players, log: game.log, over: game.over });
+
 /* Cierra una ronda: w es quién ganó (0 o 1) y bets lo que apostó cada uno (0 = todo, sin premio) */
 function playRound(w, bets) {
-  game.past.push(JSON.stringify({ players: game.players, log: game.log, over: game.over }));
+  game.past.push(snapshot());
   const win = game.players[w], lose = game.players[1 - w], bet = bets[w];
   const allIn = bet === points(win), prize = [];
   if (bet > 0) {
@@ -1269,27 +1330,137 @@ function renderSetup() {
   lock();
   form.addEventListener('submit', e => {
     e.preventDefault();
+    if (board.classList.contains('leaving')) return; // doble toque mientras se va el formulario
     const data = new FormData(form), type = data.get('type');
     game = {
       type, log: [], past: [], over: null,
       players: [0, 1].map(i => ({ name: data.get('name' + i).trim() || `Jugador ${i + 1}`, color: data.get('color' + i), n: GAMES[type].chips, w: 0, k: 0, streak: 0, bet: 1 }))
     };
-    saveGame(); renderGame();
+    saveGame();
+    swap(() => {
+      renderGame(noChips()); // las fichas iniciales caen desde arriba
+      announce('¡A jugar!', `Meta: ${GAMES[type].goal} puntos`, 'small');
+      showChart();
+    });
   });
 }
 
-/* Partida en curso: pilas de fichas, apuestas, botones e historial */
-function renderGame() {
+/* ---- Animaciones del marcador ---- */
+/* Fichas de cada uno antes de una acción: desde ahí se anima hasta lo nuevo */
+const chipsNow = () => game.players.map(pl => ({ n: pl.n, w: pl.w, k: pl.k, total: points(pl) }));
+const noChips = () => [0, 1].map(() => ({ n: 0, w: 0, k: 0, total: 0 }));
+
+/* Vuelve a disparar una animación de styles.css aunque la clase ya estuviera puesta */
+function replayClass(node, cls) {
+  node.classList.remove(cls);
+  node.getBoundingClientRect();
+  node.classList.add(cls);
+}
+
+/* Desvanece el contenido del marcador, lo cambia y lo hace entrar */
+function swap(render) {
+  board.classList.add('leaving');
+  setTimeout(() => {
+    board.classList.remove('leaving');
+    render();
+    replayClass(board, 'entering');
+    setTimeout(() => board.classList.remove('entering'), 800);
+  }, 240);
+}
+
+/* Cartel grande en el centro de la pantalla: se ve aunque el dibujo haya quedado fuera de la vista */
+function announce(title, detail = '', cls = '') {
+  document.querySelector('.score-banner')?.remove();
+  const box = document.createElement('div'), big = document.createElement('b'), small = document.createElement('span');
+  box.className = 'score-banner ' + cls;
+  big.textContent = title;
+  small.textContent = detail;
+  box.append(big, small);
+  box.addEventListener('animationend', () => box.remove());
+  document.body.append(box);
+}
+
+/* Lluvia de fichitas para el final de la partida, con el color del ganador */
+function confetti(color) {
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  box.setAttribute('aria-hidden', 'true');
+  const colors = ['--c-chip-' + color, '--c-accent', '--c-sky', '--c-chip-white'];
+  for (let i = 0; i < 70; i++) {
+    const bit = document.createElement('i');
+    bit.style.cssText = `left:${Math.random() * 100}%;background:var(${colors[i % colors.length]});--dx:${Math.random() * 160 - 80}px;--turn:${Math.random() * 900 - 450}deg;animation-delay:${Math.random() * .7}s;animation-duration:${1.6 + Math.random()}s`;
+    box.append(bit);
+  }
+  document.body.append(box);
+  setTimeout(() => box.remove(), 3500);
+}
+
+/* Número que sube desde la pila (lo que ganó) o cae (lo que perdió) */
+function floater(svg, x, y, str, cls) {
+  const node = text(svg, x, y, str, 'float ' + cls), dir = cls === 'gain' ? -1 : 1;
+  node.animate([
+    { translate: '0 0', opacity: 0 },
+    { translate: `0 ${dir * 12}px`, opacity: 1, offset: .2 },
+    { translate: `0 ${dir * 22}px`, opacity: 1, offset: .75 },
+    { translate: `0 ${dir * 40}px`, opacity: 0 }
+  ], { duration: 1600, delay: 250, easing: 'ease-out', fill: 'both' }).onfinish = () => node.remove();
+}
+
+/* Marca la tarjeta del que está apostando todo (todos sus puntos, o 0, que es todo sin premio) */
+function markAllIn(input) {
+  const all = input.value !== '' && [0, Number(input.dataset.max)].includes(Number(input.value));
+  input.closest('.score-player').classList.toggle('allin', all);
+  return all;
+}
+/* Las fichas de un jugador saltan en ola cuando apuesta todo */
+function wave(i) {
+  const coins = [...board.querySelectorAll(`.score-chart g[data-p="${i}"] .coin`)].filter(c => c.parentNode.style.opacity !== '0');
+  coins.forEach((coin, j) => coin.animate([{ translate: '0 0' }, { translate: '0 -10px', offset: .4 }, { translate: '0 0' }],
+    { duration: 420, delay: j * Math.min(20, 500 / coins.length), easing: 'ease-out' }));
+}
+
+/* Si el dibujo quedó fuera de la pantalla, se acerca para ver caer las fichas */
+const showChart = () => board.querySelector('.score-chart')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+/* Festejo del final de la partida */
+function showEnd() {
+  const why = board.querySelector('.score-status').dataset.why || '';
+  if (game.over === 'tie') { announce('¡Empate!', 'Partida terminada', 'champion'); return; }
+  announce(`¡${game.players[game.over].name} ganó la partida!`, why, 'champion');
+  confetti(game.players[game.over].color);
+}
+
+/* Anima el resultado de una ronda: cartel, tarjetas, lo que sube y lo que baja y, si terminó, el festejo */
+function showRound(w, before, bets) {
+  const chart = board.querySelector('.score-chart'), cards = board.querySelectorAll('.score-player');
+  cards[w].classList.add('won');
+  cards[1 - w].classList.add('lost');
+  board.querySelector('tbody tr:last-child')?.classList.add('row-in');
+  game.players.forEach((pl, i) => {
+    const diff = points(pl) - before[i].total;
+    if (diff) floater(chart, [152, 312][i], 150, (diff > 0 ? '+' : '−') + Math.abs(diff), diff > 0 ? 'gain' : 'loss');
+  });
+  const allIn = game.players.filter((pl, i) => bets[i] === 0 || bets[i] === before[i].total).map(pl => pl.name);
+  if (allIn.length) replayClass(chart, 'quake');
+  if (game.over !== null) showEnd();
+  else announce(`¡Gana ${game.players[w].name}!`, (allIn.length ? `All in de ${allIn.join(' y ')} · ` : '') + game.log.at(-1).prize, allIn.length ? 'allin' : '');
+  showChart();
+}
+
+/* Partida en curso: pilas de fichas, apuestas, botones e historial.
+   from son las fichas anteriores (ver chipsNow); sin from se dibuja sin animar */
+function renderGame(from) {
   const { goal } = GAMES[game.type], playing = game.over === null;
   const player = (pl, i) => `<div class="score-player" data-p="${i}">
-    <h4></h4><p class="score-points">${points(pl)} <small>puntos</small></p>
+    <span class="stamp">All in</span>
+    <h4></h4><p class="score-points"><span class="total"></span> <small>puntos</small></p>
     <p class="score-detail">Normales: ${pl.n} · Blancas: ${pl.w} · Negras: ${pl.k}</p>` + (playing ? `
     <div class="field"><label for="bet${i}">Apuesta</label>
       <span class="stepper"><button type="button" data-step="-1" aria-label="Apostar una menos"><span class="ms">remove</span></button><input type="text" class="num-in bet" id="bet${i}" value="${Math.min(pl.bet, points(pl))}" data-max="${points(pl)}" maxlength="3" inputmode="numeric" pattern="[0-9]*" autocomplete="off"><button type="button" data-step="1" aria-label="Apostar una más"><span class="ms">add</span></button></span></div>
     <button type="button" class="action all">Apostar todo</button>
     <button type="button" class="action primary win"></button>` : '') + `</div>`;
   board.innerHTML = `<p class="score-status" aria-live="polite"></p>
-    <svg class="score-chart" viewBox="0 0 330 250" role="img" aria-label="Fichas de cada jugador"></svg>
+    <svg class="score-chart" viewBox="0 0 330 330" role="img" aria-label="Fichas de cada jugador"></svg>
     <div class="score-players">${game.players.map(player).join('')}</div>
     <div class="score-actions">
       <button type="button" class="action undo"${game.past.length ? '' : ' disabled'}><span class="ms">undo</span><span>Deshacer</span></button>
@@ -1300,31 +1471,49 @@ function renderGame() {
     ${game.log.length ? '<div class="tbl"><table><thead><tr><th>Ronda</th><th>Apuestas</th><th>Gana</th><th></th><th></th></tr></thead><tbody></tbody></table></div>' : ''}`;
 
   /* Los nombres se escriben como texto (nunca como HTML) */
-  const names = game.players.map(pl => pl.name);
-  board.querySelectorAll('.score-player').forEach((box, i) => {
-    box.querySelector('h4').textContent = names[i];
-    if (playing) box.querySelector('.win').textContent = 'Ganó ' + names[i];
-  });
+  const names = game.players.map(pl => pl.name), totals = game.players.map(points);
   let status = `Ronda ${game.log.length + 1} · meta: ${goal} puntos. Anoten las apuestas y, al terminar, toquen quién ganó. Apostar 0 es apostar todo sin premio.`;
   if (game.over === 'tie') status = 'Partida terminada: empate.';
   else if (!playing) {
     const win = game.players[game.over], lose = game.players[1 - game.over];
     const why = points(win) >= goal ? 'Llegó a la meta.' : points(lose) === 0 ? `${lose.name} se quedó sin fichas.` : 'Tenía más puntos al terminar.';
     status = `¡${win.name} ganó la partida! ${why}`;
+    board.querySelector('.score-status').dataset.why = why; // lo repite el cartel del final
   }
   board.querySelector('.score-status').textContent = status;
+  if (from) board.querySelector('.score-status').classList.add('in');
 
   /* Pilas de fichas: la escala se achica si alguien pasa la meta */
   const svg = board.querySelector('.score-chart');
-  const base = 200, u = 170 / Math.max(goal, ...game.players.map(points)), line = base - goal * u;
+  const base = 290, u = 240 / Math.max(goal, ...totals, ...(from || []).map(f => f.total)), line = base - goal * u;
   el(svg, 'line', { class: 'goal', x1: 10, y1: line, x2: 320, y2: line });
   text(svg, 165, line - 6, 'Meta: ' + goal, 'mut');
-  el(svg, 'line', { class: 'floor', x1: 10, y1: base + 11, x2: 320, y2: base + 11 });
+  el(svg, 'line', { class: 'floor', x1: 10, y1: base + 3, x2: 320, y2: base + 3 });
   game.players.forEach((pl, i) => {
     const x = [85, 245][i];
-    const top = chipStack(svg, x, base, 42, '--c-chip-' + pl.color)(pl.n, pl.w, pl.k, u);
-    if (points(pl)) text(svg, x, top - 14, points(pl), 'title');
-    text(svg, x, 236, pl.name, 'title');
+    const stack = chipStack(el(svg, 'g', { 'data-p': i }), x, base, 42, '--c-chip-' + pl.color);
+    const value = el(svg, 'text', { class: 'title mv' });
+    const show = (chips, rate) => {
+      put(value, x, stack(chips.n, chips.w, chips.k, u, rate) - 9);
+      countTo(value, chips.total, rate ? 800 : 0);
+    };
+    if (from) { show(from[i], 0); svg.getBoundingClientRect(); }
+    show({ n: pl.n, w: pl.w, k: pl.k, total: totals[i] }, from ? 1 : 0);
+    text(svg, x, base + 28, pl.name, 'title');
+  });
+
+  board.querySelectorAll('.score-player').forEach((box, i) => {
+    box.querySelector('h4').textContent = names[i];
+    const total = box.querySelector('.total');
+    if (from) countTo(total, from[i].total);
+    countTo(total, totals[i], from ? 800 : 0);
+    if (game.over === i) box.querySelector('h4').insertAdjacentHTML('beforeend', ' <span class="ms" aria-hidden="true">emoji_events</span>');
+    box.classList.toggle('champ', game.over === i);
+    box.classList.toggle('out', !playing && game.over !== 'tie' && game.over !== i);
+    if (playing) {
+      box.querySelector('.win').textContent = 'Ganó ' + names[i];
+      markAllIn(box.querySelector('.bet'));
+    }
   });
 
   if (!game.log.length) return;
@@ -1338,7 +1527,7 @@ function renderGame() {
 }
 
 /* Botones del marcador (un solo oyente, porque el contenido se vuelve a dibujar) */
-let pending = null; // acción que espera confirmación
+let pending = null, confirmTimer; // acción que espera confirmación
 board.addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn || !game) return;
@@ -1347,6 +1536,8 @@ board.addEventListener('click', e => {
   const ask = (question, action) => {
     pending = action;
     const confirm = board.querySelector('.score-confirm');
+    clearTimeout(confirmTimer);
+    confirm.classList.remove('leaving');
     confirm.querySelector('p').textContent = question;
     confirm.hidden = false;
     confirm.querySelector('.no').focus();
@@ -1356,31 +1547,54 @@ board.addEventListener('click', e => {
     input.value = input.dataset.max;
     input.dispatchEvent(new Event('input', { bubbles: true }));
   } else if (btn.matches('.win')) {
-    if (inputs.some(input => input.value === '')) { board.querySelector('.score-status').textContent = 'Falta una apuesta: escriban las dos antes de marcar quién ganó.'; return; }
-    playRound(Number(box.dataset.p), inputs.map(input => Number(input.value)));
-    saveGame(); renderGame();
+    const empty = inputs.filter(input => input.value === '');
+    if (empty.length) {
+      const status = board.querySelector('.score-status');
+      status.textContent = 'Falta una apuesta: escriban las dos antes de marcar quién ganó.';
+      replayClass(status, 'warn');
+      empty.forEach(input => replayClass(input.parentElement, 'warn'));
+      return;
+    }
+    const w = Number(box.dataset.p), bets = inputs.map(input => Number(input.value)), before = chipsNow();
+    playRound(w, bets);
+    saveGame(); renderGame(before); showRound(w, before, bets);
   } else if (btn.matches('.undo')) {
+    const before = chipsNow();
     Object.assign(game, JSON.parse(game.past.pop()));
-    saveGame(); renderGame();
+    saveGame(); renderGame(before);
+    replayClass(board.querySelector('.score-players'), 'rewind');
+    announce('Deshecho', '', 'small');
+    showChart();
   } else if (btn.matches('.finish')) {
     ask('¿Terminar la partida ahora? Gana quien tenga más puntos.', () => {
-      game.past.push(JSON.stringify({ players: game.players, log: game.log, over: game.over }));
+      const before = chipsNow();
+      game.past.push(snapshot());
       const [a, b] = game.players.map(points);
       game.over = a === b ? 'tie' : a > b ? 0 : 1;
-      saveGame(); renderGame();
+      saveGame(); renderGame(before); showEnd(); showChart();
     });
   } else if (btn.matches('.new')) {
-    ask('¿Borrar esta partida y empezar otra?', () => { game = null; saveGame(); renderSetup(); });
+    ask('¿Borrar esta partida y empezar otra?', () => swap(() => { game = null; saveGame(); renderSetup(); }));
   } else if (btn.matches('.yes')) {
     pending?.();
+    pending = null;
   } else if (btn.matches('.no')) {
-    board.querySelector('.score-confirm').hidden = true;
+    const confirm = board.querySelector('.score-confirm');
+    confirm.classList.add('leaving');
+    confirmTimer = setTimeout(() => { confirm.hidden = true; confirm.classList.remove('leaving'); }, 200);
   }
 });
 board.addEventListener('input', e => {
   if (!game || !e.target.matches('.bet')) return;
-  game.players[Number(e.target.closest('.score-player').dataset.p)].bet = Number(e.target.value);
+  const input = e.target, i = Number(input.closest('.score-player').dataset.p);
+  game.players[i].bet = Number(input.value);
   saveGame();
+  replayClass(input, 'bump');
+  const was = input.closest('.score-player').classList.contains('allin');
+  if (markAllIn(input) && !was) {
+    announce('¡All in!', game.players[i].name + (Number(input.value) === 0 ? ' apuesta 0: todo, sin premio' : ' apuesta todo'), 'allin small');
+    wave(i);
+  }
 });
 game ? renderGame() : renderSetup();
 
@@ -1389,6 +1603,7 @@ game ? renderGame() : renderSetup();
    ============================================================ */
 const finder = document.getElementById('finder'), finderInput = document.getElementById('finderInput');
 const finderList = document.getElementById('finderList'), finderInfo = document.getElementById('finderInfo');
+const searchBox = finderInput.closest('.searchbar-in'), installHelp = document.getElementById('installHelp');
 /* Compara sin mayúsculas ni acentos, letra por letra (así las posiciones coinciden con el texto original) */
 const norm = str => [...str].map(c => c.normalize('NFD')[0].toLowerCase()).join('');
 
@@ -1433,16 +1648,24 @@ function snippet(str, words) {
   return out;
 }
 
-/* Cierra la ventana, va hasta el texto y lo resalta un momento */
+/* Muestra u oculta los resultados bajo la barra del buscador */
+function showFinder(open) {
+  finder.hidden = !open;
+  finderInput.setAttribute('aria-expanded', open);
+}
+
+/* Cierra los resultados, va hasta el texto y lo resalta un momento */
 function jumpTo(node) {
-  finder.close();
+  showFinder(false);
+  document.activeElement?.blur(); // en celulares esconde el teclado
   if (node.hidden) { // fila escondida por el buscador de la sección 18
     const local = document.getElementById('search');
     local.value = '';
     local.dispatchEvent(new Event('input', { bubbles: true }));
+    showFinder(false);
   }
   node.scrollIntoView({ block: 'center' });
-  node.classList.add('found');
+  replayClass(node, 'found');
   setTimeout(() => node.classList.remove('found'), 2600);
 }
 
@@ -1464,24 +1687,41 @@ function findInRules() {
   });
 }
 
+/* La barra está siempre a la vista: los resultados se abren al tocarla (también con / o Ctrl+K) */
 function openFinder() {
+  if (!finder.hidden) return;
   setMenu(false);
-  finder.showModal();
+  installHelp.hidden = true;
+  showFinder(true);
   findInRules();
-  finderInput.select();
 }
-document.getElementById('findBtn').addEventListener('click', openFinder);
-document.getElementById('finderClose').addEventListener('click', () => finder.close());
-finder.addEventListener('click', e => { if (e.target === finder) finder.close(); }); // tocar fuera cierra
-finderInput.addEventListener('input', findInRules);
-finderInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); finderList.querySelector('button')?.click(); }
-  if (e.key === 'ArrowDown') { e.preventDefault(); finderList.querySelector('button')?.focus(); }
+finderInput.addEventListener('focus', openFinder);
+finderInput.addEventListener('click', openFinder);
+finderInput.addEventListener('input', () => { showFinder(true); findInRules(); });
+/* Teclado: Enter va al primer resultado, las flechas recorren la lista y Escape la cierra */
+searchBox.addEventListener('keydown', e => {
+  const results = [...finderList.querySelectorAll('button')], i = results.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); document.activeElement.blur(); showFinder(false); installHelp.hidden = true; return; }
+  if (e.key === 'Enter' && e.target === finderInput) { e.preventDefault(); results[0]?.click(); }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length && !finder.hidden) {
+    e.preventDefault();
+    const next = i + (e.key === 'ArrowDown' ? 1 : -1);
+    (next < 0 ? finderInput : results[Math.min(next, results.length - 1)]).focus();
+  }
 });
+/* Se cierra al tocar fuera o al salir con el tabulador */
+addEventListener('pointerdown', e => {
+  if (searchBox.contains(e.target)) return;
+  showFinder(false);
+  installHelp.hidden = true;
+});
+searchBox.addEventListener('focusout', e => { if (e.relatedTarget && !searchBox.contains(e.relatedTarget)) showFinder(false); });
 addEventListener('keydown', e => {
   const typing = e.target.matches('input, select, textarea');
-  if (!finder.open && ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)))) { e.preventDefault(); openFinder(); }
+  if ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); finderInput.focus(); openFinder(); finderInput.select(); }
 });
+/* El botón Marcador del header lleva al marcador y lo resalta un momento */
+document.getElementById('scoreBtn').addEventListener('click', () => { setMenu(false); replayClass(board, 'found'); });
 
 /* Botón propio para borrar lo escrito en los buscadores (reemplaza la X del navegador) */
 document.querySelectorAll('.search').forEach(box => {
@@ -1516,3 +1756,25 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       ...[...document.querySelectorAll('link[rel="stylesheet"], script[src]')].map(n => n.href || n.src)]))
     .catch(() => {});
 }
+
+/* ============================================================
+   9) INSTALAR COMO APP (PWA)
+   Android, Windows, etc. avisan con beforeinstallprompt cuando se puede instalar. iPhone y iPad no avisan,
+   así que ahí el botón explica cómo hacerlo. Instalada, el botón no aparece
+   ============================================================ */
+const installBtn = document.getElementById('installBtn');
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvent = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; installBtn.hidden = false; });
+addEventListener('appinstalled', () => { installBtn.hidden = true; });
+if (apple && !installed) installBtn.hidden = false;
+installBtn.addEventListener('click', async () => {
+  showFinder(false);
+  if (!installEvent) { installHelp.hidden = !installHelp.hidden; return; }
+  const event = installEvent;
+  installEvent = null; // cada aviso sirve una sola vez
+  event.prompt();
+  await event.userChoice;
+  installBtn.hidden = true;
+});

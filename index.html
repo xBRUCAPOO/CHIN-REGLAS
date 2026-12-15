@@ -32,13 +32,17 @@
 
 <!-- Instalar en el celular y abrir sin internet: manifest.webmanifest describe la app y sw.js guarda los archivos -->
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- App instalada: nombre bajo el ícono y color de la barra del sistema (el color lo pone script.js desde styles.css) -->
+<meta name="theme-color" id="themeColor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CHIN">
 
 <!-- Tipografías e íconos de Google Fonts (icon_names pide solo los íconos usados, en orden alfabético) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Graduate&family=Space+Grotesk:wght@400;500;700&display=swap">
-<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=add,back_hand,block,bolt,cancel,check_circle,close,dark_mode,download,emoji_events,expand_more,gavel,group,help,info,layers,light_mode,lightbulb,menu,menu_book,offline_pin,pause,play_arrow,playing_cards,poker_chip,print,record_voice_over,remove,replay,rule,scoreboard,search,sentiment_very_satisfied,shuffle,skip_next,skip_previous,stacks,style,swap_vert,table_restaurant,theater_comedy,timer,undo,visibility_off,warning&display=block">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=add,back_hand,block,bolt,cancel,check_circle,close,dark_mode,download,emoji_events,expand_more,gavel,group,help,info,install_mobile,ios_share,layers,light_mode,lightbulb,menu,menu_book,offline_pin,pause,play_arrow,playing_cards,poker_chip,print,record_voice_over,remove,replay,rule,scoreboard,search,sentiment_very_satisfied,shuffle,skip_next,skip_previous,stacks,style,swap_vert,table_restaurant,theater_comedy,timer,undo,visibility_off,warning&display=block">
 
 <!-- Aplica el tema guardado antes de pintar la página, para evitar un parpadeo -->
 <script>
@@ -47,8 +51,8 @@
 </script>
 
 <!-- Estilos y script en archivos aparte. Al cambiarlos, subir el número ?v= para que no quede la versión vieja en caché -->
-<link rel="stylesheet" href="styles.css?v=1.4">
-<script src="script.js?v=1.4" defer></script>
+<link rel="stylesheet" href="styles.css?v=1.6">
+<script src="script.js?v=1.6" defer></script>
 </head>
 <body>
 
@@ -74,7 +78,7 @@
   </defs>
 </svg>
 
-<!-- HEADER: nombre del juego, creador y, a la derecha, tema / buscar / descargar / imprimir -->
+<!-- HEADER: nombre del juego, creador y, a la derecha, tema / marcador / descargar / imprimir -->
 <header class="topbar">
   <button class="menu-btn" id="menuBtn" aria-label="Abrir índice" aria-expanded="false"><span class="ms">menu</span></button>
   <a class="brand" href="#inicio">
@@ -86,13 +90,30 @@
       <input type="checkbox" role="switch" id="themeSwitch" aria-label="Tema oscuro">
       <span class="track"><span class="thumb"><span class="ms" id="themeIcon">light_mode</span></span></span>
     </label>
-    <!-- Abre el buscador de todo el reglamento (también con la tecla / o Ctrl+K) -->
-    <button class="action" id="findBtn" type="button"><span class="ms">search</span><span>Buscar</span></button>
+    <!-- Lleva al marcador para anotar una partida real (sección 17) -->
+    <a class="action" id="scoreBtn" href="#marcador"><span class="ms">scoreboard</span><span>Marcador</span></a>
     <a class="action" href="CHIN-Reglamento-Oficial.pdf" download="CHIN - Reglamento Oficial.pdf"><span class="ms">download</span><span>Descargar PDF</span></a>
     <button class="action" id="printBtn" type="button"><span class="ms">print</span><span>Imprimir</span></button>
   </div>
-  <span class="progress" id="progress"></span>
 </header>
+
+<!-- BARRA FIJA bajo el header: buscador de todo el reglamento (también con la tecla / o Ctrl+K),
+     botón para instalar la app y barra de progreso de lectura -->
+<div class="searchbar" role="search">
+  <div class="searchbar-in">
+    <label class="search"><span class="ms">search</span><input type="search" id="finderInput" placeholder="Buscar en el reglamento" aria-label="Buscar en todo el reglamento" aria-controls="finder" aria-expanded="false" autocomplete="off" enterkeyhint="search"><button type="button" class="clear" aria-label="Borrar la búsqueda" hidden><span class="ms">close</span></button></label>
+    <!-- Solo aparece si el dispositivo permite instalar la web como app y todavía no está instalada -->
+    <button type="button" class="action" id="installBtn" aria-label="Instalar app" hidden><span class="ms">install_mobile</span><span>Instalar app</span></button>
+    <!-- En iPhone y iPad no se puede instalar con un botón: se explica cómo hacerlo -->
+    <p class="install-help" id="installHelp" hidden>En Safari toca <span class="ms" aria-hidden="true">ios_share</span> <b>Compartir</b> y después <b>Agregar a inicio</b>.</p>
+    <!-- Resultados del buscador -->
+    <div class="finder" id="finder" hidden>
+      <p class="finder-info" id="finderInfo" aria-live="polite"></p>
+      <ul id="finderList"></ul>
+    </div>
+  </div>
+  <span class="progress" id="progress"></span>
+</div>
 
 <div class="layout">
 
@@ -530,7 +551,7 @@
 <!-- PIE: versión del reglamento y versión de la web (subir la de la web en cada cambio) -->
 <footer class="foot">
   <span>Reglamento oficial · V.2.7 · 14 / 12 / 2026 · Créditos: xBRUCAPOO</span>
-  <span>Web V.1.4 · 15 / 12 / 2026</span>
+  <span>Web V.1.6 · 15 / 12 / 2026</span>
   <!-- Aparece cuando sw.js ya guardó la web en el dispositivo -->
   <span id="offlineNote" hidden><span class="ms" aria-hidden="true">offline_pin</span> Lista para usar sin internet</span>
 </footer>
@@ -538,17 +559,6 @@
 </main>
 </div>
 
-<!-- BUSCADOR de todo el reglamento: ventana que se abre desde el botón "Buscar" -->
-<dialog class="finder" id="finder" aria-label="Buscar en el reglamento">
-  <div class="finder-box">
-    <div class="finder-head">
-      <label class="search"><span class="ms">search</span><input type="search" id="finderInput" placeholder="Buscar en todo el reglamento" aria-label="Buscar en todo el reglamento" autocomplete="off"><button type="button" class="clear" aria-label="Borrar la búsqueda" hidden><span class="ms">close</span></button></label>
-      <button type="button" class="action" id="finderClose">Cerrar</button>
-    </div>
-    <p class="finder-info" id="finderInfo" aria-live="polite"></p>
-    <ul id="finderList"></ul>
-  </div>
-</dialog>
 
 </body>
 </html>
