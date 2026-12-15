@@ -1,0 +1,975 @@
+/* CHIN - Reglamento Oficial: dibujos animados e interfaz */
+/* ============================================================
+   1) HERRAMIENTAS PARA DIBUJAR EN SVG
+   ============================================================ */
+const NS = 'http://www.w3.org/2000/svg';
+
+/* Crea un elemento SVG, le pone atributos y lo cuelga de su padre */
+function el(parent, tag, attrs = {}, text) {
+  const node = document.createElementNS(NS, tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+/* Mueve un elemento: posición, escala, giro y opacidad (la transición CSS lo hace fluido) */
+function put(node, x, y, s = 1, r = 0, o = 1) {
+  node.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`;
+  node.style.opacity = o;
+}
+/* Grupo vacío que se puede mover */
+const group = (p, x = 0, y = 0, s = 1, r = 0, o = 1) => { const g = el(p, 'g', { class: 'mv' }); put(g, x, y, s, r, o); return g; };
+const text = (p, x, y, str, cls = 'lbl') => el(p, 'text', { x, y, class: cls }, str);
+const use = (p, id, attrs = {}) => el(p, 'use', { href: '#' + id, ...attrs });
+
+/* Posición de los palos según el número de la carta */
+const PIPS = {
+  1: [[0, 2]],
+  2: [[0, -14], [0, 14]],
+  3: [[0, -18], [0, 0], [0, 18]],
+  4: [[-8, -15], [8, -15], [-8, 15], [8, 15]],
+  5: [[-8, -15], [8, -15], [0, 0], [-8, 15], [8, 15]],
+  6: [[-8, -17], [8, -17], [-8, 0], [8, 0], [-8, 17], [8, 17]],
+  7: [[-8, -17], [8, -17], [0, -8], [-8, 0], [8, 0], [-8, 16], [8, 16]],
+  8: [[-8, -19], [8, -19], [-8, -6.5], [8, -6.5], [-8, 6.5], [8, 6.5], [-8, 19], [8, 19]],
+  9: [[-10, -17], [0, -17], [10, -17], [-10, 0], [0, 0], [10, 0], [-10, 17], [0, 17], [10, 17]]
+};
+const FIGURES = { 10: 'fig-sota', 11: 'fig-caballo', 12: 'fig-rey' };
+
+/* Carta completa con frente y dorso. n = número (o 'C' para comodín); up = boca arriba */
+function card(parent, n, suit, up = true) {
+  const g = el(parent, 'g', { class: 'mv card' + (up ? ' up' : '') });
+  use(el(g, 'g', { class: 'flip back' }), 'card-back');
+  const face = el(g, 'g', { class: 'flip face' });
+  el(face, 'rect', { class: 'c-body', x: -25.5, y: -38.75, width: 51, height: 77.5, rx: 5 });
+  if (n === 'C') {
+    use(face, 'frame-oros');
+    use(face, 'comodin-art', { transform: 'translate(0 2)' });
+    text(face, 0, 27, 'COMODÍN', 'c-com');
+    return g;
+  }
+  use(face, 'frame-' + suit);
+  const coin = suit === 'oros';
+  const pip = (x, y, k) => use(face, 'pip-' + suit, { transform: `translate(${x} ${y}) scale(${k})` });
+  if (n >= 10) {
+    use(face, FIGURES[n], { transform: 'translate(0 -6)' });
+    pip(0, 17, coin ? .6 : 1);
+  } else {
+    const k = n === 1 ? (coin ? 1 : 1.9) : n >= 8 ? (coin ? .42 : .82) : (coin ? .5 : 1);
+    PIPS[n].forEach(([x, y]) => pip(x, y, k));
+  }
+  text(face, -17.8, -23, n, 'c-num');
+  el(face, 'text', { x: -17.8, y: -23, class: 'c-num', transform: 'rotate(180)' }, n);
+  return g;
+}
+/* Carta ya colocada en un lugar */
+function cardAt(p, n, suit, x, y, s = 1, up = true) { const c = card(p, n, suit, up); put(c, x, y, s); return c; }
+const flip = (c, up) => c.classList.toggle('up', up);
+const highlight = (c, on) => c.classList.toggle('hl', on);
+
+/* Borde de una pila: dos cartas apenas giradas debajo */
+function pile(p, x, y, s) {
+  [-5, 4].forEach(r => el(group(p, x, y, s, r), 'rect', { class: 'c-body', x: -25.5, y: -38.75, width: 51, height: 77.5, rx: 5 }));
+}
+/* Mazo boca abajo; devuelve el texto contador para actualizarlo */
+function deck(p, x, y, s, count) {
+  [3, 2, 1, 0].forEach(i => use(group(p, x + i * 2.5, y + i * 2.5, s), 'card-back'));
+  if (count === undefined) return null;
+  el(p, 'circle', { class: 'badge', cx: x + 26 * s, cy: y - 38 * s, r: 13 });
+  return text(p, x + 26 * s, y - 38 * s + 4, count, 'badge-t');
+}
+const hand = (p, x, y, s = 1) => { const g = group(p, x, y, s); use(g, 'hand'); return g; };
+/* Cartel redondeado, como el "¡CHIN!" */
+function pill(p, str, width = 90) {
+  const g = group(p);
+  el(g, 'rect', { class: 'pill', x: -width / 2, y: -15, width, height: 30, rx: 15 });
+  text(g, 0, 5, str, 'pill-t');
+  return g;
+}
+/* Ícono de Google dentro del dibujo */
+const icon = (p, x, y, name, cls = 'acc') => text(p, x, y, name, 'ic mv ' + cls);
+/* Círculo numerado */
+function badge(p, x, y, n, cls = '') {
+  const g = group(p, x, y);
+  el(g, 'circle', { class: 'badge ' + cls, r: 12 });
+  text(g, 0, 4, n, 'badge-t');
+  return g;
+}
+const show = (node, on = true) => { node.style.opacity = on ? 1 : 0; };
+
+/* ============================================================
+   2) LAS ESCENAS
+   Cada una recibe el lienzo, los controles (ctl) y "narrow"
+   (pantalla de celular). En celular se usa otra disposición,
+   más angosta y en vertical, para que todo se lea.
+   Devuelven: tamaño del lienzo, reset() (estado inicial)
+   y steps: [duración en ms, explicación, acción]
+   ============================================================ */
+const SCENES = {
+
+  /* Portada: se forman dos 7 y llega el ¡CHIN! */
+  cover(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const [L, R] = at([230, 370], [110, 220]), s = at(1.6, 1.5);
+    const mid = at(300, 165);
+    el(svg, 'rect', { class: 'table', x: at(90, 8), y: at(16, 12), width: at(420, 314), height: at(250, 262), rx: 22 });
+    pile(svg, L, 145, s); pile(svg, R, 145, s);
+    cardAt(svg, 5, 'espadas', L, 145, s);
+    cardAt(svg, 7, 'oros', R, 145, s);
+    const six = card(svg, 6, 'copas'), seven = card(svg, 7, 'espadas');
+    put(card(svg, 1, 'copas'), at(78, 36), at(228, 236), at(1.25, .8), -18);
+    put(card(svg, 12, 'bastos'), at(522, 294), at(228, 236), at(1.25, .8), 18);
+    const h1 = hand(svg, L, 380, 1.5), h2 = hand(svg, R, 380, 1.5);
+    const chin = pill(svg, '¡CHIN!');
+    return {
+      size: at([600, 300], [330, 290]),
+      reset() {
+        put(six, at(120, 40), 360, s, -30, 0); put(seven, at(120, 40), 360, s, -30, 0);
+        put(h1, L, 380, 1.4, 0, 0); put(h2, R, 380, 1.4, 0, 0);
+        put(chin, mid, 45, .3, 0, 0);
+      },
+      steps: [
+        [1400, 'Dos carriles en el centro: se juega en escalera.'],
+        [1200, 'Sobre el 5 va un 6…', () => put(six, L, 145, s)],
+        [1400, '…y sobre el 6, un 7. ¡Los dos carriles muestran un 7!', () => put(seven, L, 145, s)],
+        [800, 'Una mano en cada carril…', () => { put(h1, L, 175, at(1.5, 1.4)); put(h2, R, 175, at(1.5, 1.4)); }],
+        [2600, '…y a gritar «¡CHIN!» antes que tu rival.', () => put(chin, mid, at(45, 42), 1.15)]
+      ]
+    };
+  },
+
+  /* Materiales: las cartas se reparten y se dan vuelta una por una (en celular, en dos filas) */
+  materials(svg, ctl, narrow) {
+    const list = [[1, 'oros', 'Oros'], [3, 'copas', 'Copas'], [5, 'espadas', 'Espadas'], [7, 'bastos', 'Bastos'],
+                  [10, 'copas', 'Sota'], [11, 'espadas', 'Caballo'], [12, 'oros', 'Rey'], ['C', '', 'Comodín']];
+    const x = i => narrow ? 45 + (i % 4) * 80 : 48 + i * 72;
+    const y = i => narrow ? 58 + Math.floor(i / 4) * 138 : 62;
+    const cards = list.map(([n, s]) => card(svg, n, s, false));
+    const labels = list.map((d, i) => text(svg, x(i), y(i) + 68, d[2], 'mut'));
+    const captions = ['Oros: este es el 1.', 'Copas: este es el 3.', 'Espadas: este es el 5.', 'Bastos: este es el 7.',
+                      'La sota vale 10.', 'El caballo vale 11.', 'El rey vale 12.', 'El comodín: solo hay 2 en todo el mazo.'];
+    return {
+      size: narrow ? [330, 275] : [600, 145],
+      reset() { cards.forEach(c => { put(c, narrow ? 165 : 300, narrow ? 125 : 62, 1.15); flip(c, false); highlight(c, false); }); labels.forEach(l => show(l, false)); },
+      steps: [
+        [1200, 'Un solo mazo de 50 cartas españolas.', () => cards.forEach((c, i) => put(c, x(i), y(i), 1.15))],
+        ...cards.map((c, i) => [900, captions[i], () => { cards.forEach(o => highlight(o, false)); highlight(c, true); flip(c, true); show(labels[i]); }]),
+        [2400, 'Cuatro palos, tres figuras y el comodín.', () => cards.forEach(c => highlight(c, false))]
+      ]
+    };
+  },
+
+  /* La mesa: reparto paso a paso y cuenta regresiva */
+  setup(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const mid = at(300, 165), [cL, cR] = at([250, 350], [115, 215]);
+    const theirX = i => at(220 + i * 70, 120 + i * 56), mineX = i => at(160 + i * 70, 57 + i * 72);
+    const theirDeck = at([110, 95], [48, 90]), myDeck = at([490, 450], [165, 570]);
+    const theirS = at(1.05, .95), mineS = at(1.05, 1.1), deckS = at(1.05, .85), midY = at(280, 270);
+    el(svg, 'rect', { class: 'table', x: at(40, 4), y: 6, width: at(520, 322), height: at(552, 632), rx: 20 });
+    text(svg, mid, 30, 'RIVAL', 'title'); text(svg, mid, at(205, 198), 'CARRILES CENTRALES', 'title'); text(svg, mid, at(546, 630), 'TÚ', 'title');
+    el(svg, 'line', { class: 'divider', x1: at(60, 20), y1: at(172, 168), x2: at(540, 310), y2: at(172, 168) });
+    el(svg, 'line', { class: 'divider', x1: at(60, 20), y1: at(380, 392), x2: at(540, 310), y2: at(380, 392) });
+    text(svg, theirDeck[0], at(158, 150), 'Su mazo', 'mut');
+    text(svg, at(490, 236), at(520, 575), 'Tu mazo', 'mut');
+    text(svg, at(265, 165), at(520, 510), 'Tus 4 espacios (boca arriba)', 'mut');
+    text(svg, cL, at(350, 335), 'Izquierdo', 'mut'); text(svg, cR, at(350, 335), 'Derecho', 'mut');
+    /* En celular la aclaración va en dos renglones */
+    if (narrow) { text(svg, mid, 362, 'Una carta boca abajo por jugador,', 'mut'); text(svg, mid, 379, 'con la mano encima', 'mut'); }
+    else text(svg, 300, 372, 'Una carta boca abajo por jugador, con la mano encima', 'mut');
+    const make = list => list.map(([n, s]) => card(svg, n, s, false));
+    const theirs = make([[2, 'bastos'], [10, 'copas'], [7, 'oros'], [4, 'espadas']]);
+    const mine = make([[5, 'copas'], [1, 'espadas'], [12, 'bastos'], [8, 'oros']]);
+    const center = make([[9, 'copas'], [3, 'bastos']]);
+    const theirCount = deck(svg, ...theirDeck, deckS, 25), myCount = deck(svg, ...myDeck, deckS, 25);
+    const hTheirs = hand(svg, cL, midY), hMine = hand(svg, cR, midY);
+    const count = text(svg, mid, midY + 14, '', 'big');
+    const counts = n => { theirCount.textContent = n; myCount.textContent = n; };
+    return {
+      size: at([600, 565], [330, 642]),
+      reset() {
+        theirs.forEach(c => { put(c, ...theirDeck, deckS, 0, 0); flip(c, false); });
+        mine.forEach(c => { put(c, ...myDeck, deckS, 0, 0); flip(c, false); });
+        put(center[0], ...theirDeck, 1.1, 0, 0); put(center[1], ...myDeck, 1.1, 0, 0); center.forEach(c => flip(c, false));
+        put(hTheirs, cL, 120, 1, 180, 0); put(hMine, cR, 450, 1, 0, 0);
+        counts(25); count.textContent = '';
+      },
+      steps: [
+        [1600, '1 · Cada uno toma sus 25 cartas, boca abajo.'],
+        ...[0, 1, 2, 3].map(i => [i < 3 ? 400 : 1400, '2 · Cuatro cartas boca arriba, sacadas desde arriba del mazo.', () => {
+          put(theirs[i], theirX(i), at(95, 90), theirS); put(mine[i], mineX(i), 450, mineS);
+          flip(theirs[i], true); flip(mine[i], true); counts(24 - i);
+        }]),
+        [1900, '3 · Cada uno pone una carta boca abajo en el centro, con la mano encima.', () => {
+          put(center[0], cL, midY, 1.1); put(center[1], cR, midY, 1.1);
+          put(hTheirs, cL, midY + 10, 1, 180); put(hMine, cR, midY + 10); counts(20);
+        }],
+        [850, '¡3…', () => count.textContent = '3'],
+        [850, '…2…', () => count.textContent = '2'],
+        [850, '…1!', () => count.textContent = '1'],
+        [3000, 'Se dan vuelta las dos cartas centrales: la ronda comenzó.', () => {
+          count.textContent = ''; put(hTheirs, cL, midY - 100, 1, 180, 0); put(hMine, cR, midY + 110, 1, 0, 0);
+          center.forEach(c => flip(c, true));
+        }]
+      ]
+    };
+  },
+
+  /* Cómo se dividen las 25 cartas */
+  split(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const deckPos = at([75, 62], [60, 55]), servePos = at([475, 62], [180, 55]);
+    const spaces = [[5, 'copas'], [1, 'espadas'], [12, 'bastos'], [8, 'oros']].map(([n, s]) => card(svg, n, s, false));
+    const serve = card(svg, 9, 'copas', false);
+    const count = deck(svg, ...deckPos, 1, 25);
+    const plus = [text(svg, at(137, 120), at(72, 68), '+', 'big'), text(svg, at(418, 165), at(72, 150), '+', 'big'),
+                  text(svg, at(555, 265), at(75, 70), '= 25', 'big')];
+    text(svg, at(78, 62), at(132, 122), 'Mazo', 'mut');
+    const l1 = text(svg, at(278, 165), at(132, 256), '4 espacios, boca arriba', 'mut'), l2 = text(svg, servePos[0], at(132, 122), '1 de saque', 'mut');
+    return {
+      size: at([600, 145], [330, 270]),
+      reset() {
+        [...spaces, serve].forEach(c => { put(c, ...deckPos, 1, 0, 0); flip(c, false); });
+        plus.forEach(p => show(p, false)); show(l1, false); show(l2, false); count.textContent = 25;
+      },
+      steps: [
+        [1300, 'Empiezas con 25 cartas.'],
+        ...spaces.map((c, i) => [i < 3 ? 350 : 1200, 'Cuatro van boca arriba: son tus espacios.', () => {
+          put(c, at(195 + i * 55, 75 + i * 60), at(62, 194)); flip(c, true); count.textContent = 24 - i; show(l1);
+        }]),
+        [1500, 'Una va boca abajo al centro: la carta de saque.', () => { put(serve, ...servePos); show(l2); count.textContent = 20; }],
+        [2800, '20 en el mazo + 4 en los espacios + 1 de saque = 25.', () => plus.forEach(p => show(p))]
+      ]
+    };
+  },
+
+  /* Escalera circular: sube, baja y se puede tocar */
+  wheel(svg, ctl, narrow) {
+    el(svg, 'circle', { class: 'divider', fill: 'none', cx: 200, cy: 200, r: 100 });
+    el(svg, 'path', { class: 'arrow', d: 'M150 165 Q200 115 250 165', 'marker-start': 'url(#head)', 'marker-end': 'url(#head)' });
+    text(svg, 200, 210, 'SUBE o BAJA', 'title'); text(svg, 200, 232, '12 y 1 se tocan', 'mut');
+    const nodes = {};
+    const clear = () => Object.values(nodes).forEach(g => g.classList.remove('cur', 'near'));
+    const current = n => { clear(); nodes[n].classList.add('cur'); };
+    const pick = n => {
+      current(n);
+      const low = n === 1 ? 12 : n - 1, high = n === 12 ? 1 : n + 1;
+      nodes[low].classList.add('near'); nodes[high].classList.add('near');
+      ctl.hold(`Sobre un ${n} puedes poner un ${low} o un ${high}. Otro ${n}, no.`);
+    };
+    for (let n = 1; n <= 12; n++) {
+      const a = (n * 30 - 90) * Math.PI / 180, x = 200 + 155 * Math.cos(a), y = 200 + 155 * Math.sin(a);
+      const g = nodes[n] = el(svg, 'g', { class: 'wheel-g', tabindex: 0, role: 'button', 'aria-label': 'Número ' + n });
+      el(g, 'circle', { class: 'wheel-c', cx: x, cy: y, r: 26 });
+      text(g, x, y + 6, n, 'wheel-n');
+      g.addEventListener('click', () => pick(n));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(n); } });
+    }
+    return {
+      size: [400, 400],
+      /* En celular se recorta el margen para agrandar el círculo */
+      view: narrow ? '14 14 372 372' : null,
+      reset: clear,
+      steps: [
+        [900, 'Se puede subir de uno en uno: 9…', () => current(9)],
+        [650, '…10…', () => current(10)],
+        [650, '…11…', () => current(11)],
+        [900, '…12…', () => current(12)],
+        [1500, '…¡y después del 12 viene el 1!', () => current(1)],
+        [900, '…2.', () => current(2)],
+        [900, 'También se puede bajar: 1…', () => current(1)],
+        [1500, '…y antes del 1 viene el 12.', () => current(12)],
+        [700, '11…', () => current(11)],
+        [1200, '10. Sube o baja cuando quieras.', () => current(10)]
+      ]
+    };
+  },
+
+  /* Sobre un 6: qué vale y qué no */
+  validate(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const mid = at(300, 165), [x5, x7] = at([110, 490], [50, 280]), side = at(1.1, 1);
+    const y6 = at(200, 222);
+    const base = cardAt(svg, 6, 'copas', mid, 80, 1.15); highlight(base, true);
+    text(svg, mid, 148, 'Arriba hay un 6');
+    const l5 = text(svg, x5, 148, 'Vale: un 5', 'lbl ok'), l7 = text(svg, x7, 148, 'Vale: un 7', 'lbl ok');
+    const l6 = text(svg, at(420, 265), at(212, 250), 'No vale: otro 6', 'lbl no');
+    const five = card(svg, 5, 'oros'), seven = card(svg, 7, 'espadas'), six = card(svg, 6, 'bastos');
+    const mark = icon(svg, 0, 0, 'check_circle', 'ok');
+    const okPos = at([365, 55], [227, 55]), noPos = at([355, 200], [225, 215]);
+    const verdict = (name, cls, pos = okPos) => { mark.textContent = name; mark.setAttribute('class', 'ic mv ' + cls); put(mark, ...pos, 1.4); };
+    const off = () => put(mark, ...okPos, .2, 0, 0);
+    return {
+      size: at([600, 245], [330, 270]),
+      reset() { put(five, x5, 80, side); put(seven, x7, 80, side); put(six, mid, y6, 1.1); off(); [l5, l7, l6].forEach(l => show(l, false)); },
+      steps: [
+        [1200, 'Arriba del carril hay un 6.'],
+        [1600, 'Un 5 vale: es un número menos.', () => { put(five, mid, 80, 1.15, -6); verdict('check_circle', 'ok'); show(l5); }],
+        [900, 'Ahora probemos con un 7…', () => { put(five, x5, 80, side); off(); }],
+        [1600, 'Un 7 vale: es un número más.', () => { put(seven, mid, 80, 1.15, 6); verdict('check_circle', 'ok'); show(l7); }],
+        [900, '¿Y otro 6?', () => { put(seven, x7, 80, side); off(); }],
+        [800, '¿Y otro 6?', () => put(six, mid, at(118, 128), 1.1, 8)],
+        [2600, 'No: nunca se repite el número. La carta vuelve.', () => { put(six, mid, y6, 1.1); verdict('cancel', 'no', noPos); show(l6); }]
+      ]
+    };
+  },
+
+  /* Cada carta va a su carril */
+  lanes(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const [L, R] = at([190, 410], [90, 240]), homeY = at(232, 235), size = at(1.1, 1.05);
+    /* En celular los títulos se abrevian para que no se toquen */
+    text(svg, L, 20, at('CARRIL IZQUIERDO', 'CARRIL IZQ.'), 'title'); text(svg, R, 20, at('CARRIL DERECHO', 'CARRIL DER.'), 'title');
+    text(svg, at(300, 165), at(290, 298), 'Tus cartas en los espacios', 'mut');
+    const paths = at(['M70 190 Q80 110 148 98', 'M197 190 L192 145', 'M403 190 L408 145', 'M530 190 Q520 110 452 98'],
+                     ['M40 190 Q36 118 52 102', 'M116 190 L104 147', 'M214 190 L226 147', 'M290 190 Q294 118 278 102'])
+      .map(d => el(svg, 'path', { class: 'arrow', d, 'marker-end': 'url(#head)' }));
+    pile(svg, L, 84, 1.2); pile(svg, R, 84, 1.2);
+    cardAt(svg, 6, 'copas', L, 84, 1.2); cardAt(svg, 12, 'oros', R, 84, 1.2);
+    const home = at([70, 200, 400, 530], [42, 122, 208, 288]), target = [L, L, R, R];
+    const cards = [[5, 'bastos'], [7, 'oros'], [11, 'copas'], [1, 'espadas']].map(([n, s]) => card(svg, n, s));
+    const captions = ['El 5 va al carril izquierdo: 6 − 1.', 'El 7 también: 6 + 1.', 'El 11 va al carril derecho: 12 − 1.', 'Y el 1 también va al derecho: el 12 y el 1 se conectan.'];
+    const arrows = on => paths.forEach((p, i) => p.setAttribute('class', 'arrow ' + (on === -1 ? '' : i === on ? 'on' : 'off')));
+    const back = i => { put(cards[i], home[i], homeY, size); arrows(-1); };
+    return {
+      size: at([600, 300], [330, 308]),
+      reset() { cards.forEach((c, i) => put(c, home[i], homeY, size)); arrows(-1); },
+      steps: [
+        [1400, 'Arriba hay un 6 y un 12. ¿Dónde va cada carta?'],
+        ...cards.flatMap((c, i) => [
+          [1500, captions[i], () => { arrows(i); put(c, target[i], 84, 1.2, i % 2 ? 7 : -7); }],
+          [700, captions[i], () => back(i)]
+        ]),
+        [1800, 'Los carriles son compartidos: cualquiera de los dos puede jugar en cualquiera.']
+      ]
+    };
+  },
+
+  /* CHIN: las dos manos a la vez contra una y después la otra (en celular, un panel arriba del otro) */
+  chin(svg, ctl, narrow) {
+    const x = narrow ? [117, 213, 117, 213] : [105, 201, 399, 495];
+    const top = i => narrow && i > 1 ? 276 : 0; // altura extra del segundo panel en celular
+    el(svg, 'rect', { class: 'zone z-green', x: narrow ? 10 : 16, y: 8, width: narrow ? 310 : 274, height: 264 });
+    el(svg, 'rect', { class: 'zone z-orange', x: 310 - (narrow ? 300 : 0), y: 8 + top(2), width: narrow ? 310 : 274, height: 264 });
+    x.forEach((px, i) => cardAt(svg, 8, i % 2 ? 'bastos' : 'copas', px, 130 + top(i), 1.5));
+    const later = group(svg, x[3], 150 + top(3));
+    el(later, 'circle', { class: 'slot', r: 30 }); text(later, 0, 5, 'luego', 'mut');
+    const hands = x.map((px, i) => hand(svg, px, 250 + top(i), 1.3));
+    const chin = pill(svg, '¡CHIN!'), chinX = narrow ? 165 : 153;
+    const one = badge(svg, x[2], 40 + top(2), 1, 'warn'), two = badge(svg, x[3], 40 + top(3), 2, 'warn');
+    icon(svg, narrow ? 36 : 46, 258, 'check_circle', 'ok'); icon(svg, narrow ? 36 : 336, 258 + top(2), 'warning', 'warn');
+    text(svg, narrow ? 175 : 165, 253, 'Las dos manos a la vez'); text(svg, narrow ? 175 : 460, 253 + top(2), 'Primero una, después otra');
+    const land = i => put(hands[i], x[i], 160 + top(i), 1.3);
+    const [first, second] = narrow ? ['Arriba', 'Abajo'] : ['A la izquierda', 'A la derecha'];
+    return {
+      size: narrow ? [330, 556] : [600, 280],
+      reset() {
+        hands.forEach((h, i) => put(h, x[i], 250 + top(i), 1.3, 0, 0));
+        put(chin, chinX, 40, .3, 0, 0); show(later, true); put(one, x[2], 40 + top(2), .2, 0, 0); put(two, x[3], 40 + top(3), .2, 0, 0);
+      },
+      steps: [
+        [1300, 'Aparecen dos 8: hay oportunidad de CHIN.'],
+        [800, first + ', las dos manos caen a la vez…', () => { land(0); land(1); land(2); put(one, x[2], 40 + top(2)); }],
+        [1500, '…y ya puede gritar «¡CHIN!».', () => put(chin, chinX, 40, 1.1)],
+        [1200, second + ' recién ahora llega la segunda mano.', () => { land(3); show(later, false); put(two, x[3], 40 + top(3)); }],
+        [2600, 'Está permitido, pero le regalas tiempo a tu rival.']
+      ]
+    };
+  },
+
+  /* Consecuencia del CHIN: el rival se lleva los carriles y se hace un saque */
+  consequence(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const mid = at(300, 165), [L, R] = at([250, 350], [115, 215]);
+    const chinPos = at([500, 170], [165, 113]);
+    text(svg, at(90, 55), 56, 'RIVAL', 'title'); text(svg, at(90, 55), 290, 'TÚ', 'title');
+    el(svg, 'rect', { class: 'slot', x: L - 31, y: 123, width: 62, height: 92, rx: 7 });
+    el(svg, 'rect', { class: 'slot', x: R - 31, y: 123, width: 62, height: 92, rx: 7 });
+    const left = [0, 1, 2, 3, 4].map(i => card(svg, 8, 'copas', i === 4));
+    const right = [0, 1, 2, 3].map(i => card(svg, 8, 'bastos', i === 3));
+    const all = [...left, ...right];
+    const serve = [card(svg, 3, 'espadas', false), card(svg, 10, 'oros', false)];
+    const theirs = deck(svg, mid, 55, 1, 12), mine = deck(svg, mid, 285, 1, 11);
+    const h = [hand(svg, L, 380, 1.15), hand(svg, R, 380, 1.15)];
+    const chin = pill(svg, '¡CHIN!');
+    const hideHands = () => h.forEach((n, i) => put(n, i ? R : L, 380, 1.15, 0, 0));
+    return {
+      size: at([600, 340], [330, 340]),
+      reset() {
+        all.forEach(c => c.style.transitionDelay = '0s');
+        left.forEach((c, i) => { put(c, L - 8 + i * 2, 161 + i * 2, 1.15); flip(c, i === 4); });
+        right.forEach((c, i) => { put(c, R - 8 + i * 2, 163 + i * 2, 1.15); flip(c, i === 3); });
+        put(serve[0], mid, 55, 1.15, 0, 0); put(serve[1], mid, 285, 1.15, 0, 0); serve.forEach(c => flip(c, false));
+        hideHands(); put(chin, ...chinPos, .3, 0, 0);
+        theirs.textContent = 12; mine.textContent = 11;
+      },
+      steps: [
+        [1600, 'Hay dos 8 arriba. Entre los dos carriles hay 9 cartas.'],
+        [1400, 'Tú haces CHIN primero.', () => { h.forEach((n, i) => put(n, i ? R : L, 185, 1.15)); put(chin, ...chinPos, 1.1); }],
+        [1600, 'Tu rival se lleva todas las cartas de los dos carriles…', () => {
+          hideHands(); put(chin, ...chinPos, .3, 0, 0);
+          all.forEach((c, i) => { c.style.transitionDelay = i * 48 + 'ms'; flip(c, false); put(c, mid, 55, 1); });
+          theirs.textContent = 21;
+        }],
+        [1200, '…y las pone al fondo de su mazo.', () => all.forEach(c => c.style.opacity = 0)],
+        [1400, 'Con los carriles vacíos, se hace un saque.', () => {
+          put(serve[0], L, 169, 1.15); put(serve[1], R, 169, 1.15); theirs.textContent = 20; mine.textContent = 10;
+        }],
+        [2800, '¡3, 2, 1! Se dan vuelta y se sigue jugando.', () => serve.forEach(c => flip(c, true))]
+      ]
+    };
+  },
+
+  /* Comodín: levantar, decir el número y recién ahí tirar (en celular, tres paneles en vertical) */
+  joker(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const zones = [0, 1, 2].map(i => el(svg, 'rect', { class: 'zone z-plain', x: at(10 + i * 200, 10), y: at(8, 8 + i * 158), width: at(180, 310), height: at(232, 150) }));
+    [['Levántalo a la', 'altura del pecho'], ['Di en voz alta', 'el número'], ['Recién ahí,', 'tíralo al carril']]
+      .forEach((lines, i) => {
+        badge(svg, at(30 + i * 200, 30), at(28, 28 + i * 158), i + 1);
+        lines.forEach((l, j) => text(svg, at(100 + i * 200, 232), at(205, 80 + i * 158) + j * 19, l));
+      });
+    /* Posiciones de cada momento */
+    const rest = at([90, 130], [95, 96]), lifted = at([90, 96], [95, 80]), lane = at([500, 108], [95, 402]);
+    const upPos = at([148, 100], [153, 92]), sayPos = at([300, 76], [112, 204]), voicePos = at([300, 165], [112, 292]);
+    const away = at([650, 200], [420, 402]), worthPos = at([500, 42], [95, 344]);
+    const up = icon(svg, 0, 0, 'swap_vert');
+    const voice = icon(svg, 0, 0, 'record_voice_over');
+    const say = pill(svg, '«¡SIETE!»', 120);
+    pile(svg, ...lane, 1.2); cardAt(svg, 6, 'copas', ...lane, 1.2);
+    const joker = card(svg, 'C'), eight = card(svg, 8, 'oros');
+    const worth = pill(svg, 'vale 7', 74);
+    const active = i => zones.forEach((z, k) => z.classList.toggle('on', k === i));
+    return {
+      size: at([600, 250], [330, 482]),
+      reset() {
+        active(-1); put(joker, ...rest, 1.2); put(up, ...upPos, 1, 0, 0); put(say, ...sayPos, .3, 0, 0);
+        put(voice, ...voicePos, 1.6, 0, .25); put(eight, ...away, 1.2, 25, 0); put(worth, ...worthPos, .3, 0, 0);
+      },
+      steps: [
+        [1000, 'Arriba hay un 6 y no tienes ni 5 ni 7. Pero tienes un comodín.'],
+        [1700, '1 · Levántalo a la altura del pecho.', () => { active(0); put(joker, ...lifted, 1.2); put(up, ...upPos, 1.2); }],
+        [1900, '2 · Di en voz alta el número: «¡Siete!».', () => { active(1); put(say, ...sayPos, 1.1); put(voice, ...voicePos, 2); }],
+        [1700, '3 · Recién ahí, tíralo al carril.', () => { active(2); put(up, ...upPos, 1, 0, 0); put(joker, ...lane, 1.2, 9); }],
+        [1500, 'Ahora ese comodín vale 7…', () => put(worth, ...worthPos, 1)],
+        [2600, '…y la escalera sigue a partir de él: por ejemplo, con un 8.', () => put(eight, ...lane, 1.2, -6)]
+      ]
+    };
+  },
+
+  /* Saque en tres momentos */
+  saque(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const [L, R] = at([235, 365], [100, 230]), mid = at(300, 165);
+    /* En celular los títulos de los pasos son cortos; la explicación completa va debajo */
+    const names = at(['Boca abajo, mano encima', 'Cuenta regresiva', 'Se dan vuelta'], ['Boca abajo', '3, 2, 1', 'Se dan vuelta']);
+    const heads = names.map((n, i) => { const g = el(svg, 'g'), x = at(100 + i * 200, 55 + i * 110); badge(g, x, 20, i + 1); text(g, x, 52, n); return g; });
+    const active = i => heads.forEach((g, k) => g.setAttribute('class', k === i ? '' : 'dim'));
+    pile(svg, L, 160, 1.35); pile(svg, R, 160, 1.35);
+    cardAt(svg, 4, 'oros', L, 160, 1.35); cardAt(svg, 7, 'espadas', R, 160, 1.35);
+    const a = card(svg, 3, 'bastos', false), b = card(svg, 9, 'copas', false);
+    const ha = hand(svg, 0, 0, 1.2), hb = hand(svg, 0, 0, 1.2);
+    const count = text(svg, mid, 176, '', 'big');
+    const [outL, outR] = at([80, 520], [20, 310]);
+    return {
+      size: at([600, 250], [330, 240]),
+      reset() {
+        active(-1); put(a, outL, 300, 1.35, -20, 0); put(b, outR, 300, 1.35, 20, 0); flip(a, false); flip(b, false);
+        put(ha, outL, 320, 1.2, 0, 0); put(hb, outR, 320, 1.2, 0, 0); count.textContent = '';
+      },
+      steps: [
+        [1000, 'Nadie puede (o quiere) tirar: hay saque.'],
+        [1600, '1 · Cada uno pone una carta boca abajo sobre un carril, con la mano encima.', () => {
+          active(0); put(a, L, 156, 1.35); put(b, R, 156, 1.35); put(ha, L, 172, 1.2); put(hb, R, 172, 1.2);
+        }],
+        [850, '2 · Cuenta regresiva: 3…', () => { active(1); count.textContent = '3'; }],
+        [850, '2 · Cuenta regresiva: 2…', () => count.textContent = '2'],
+        [850, '2 · Cuenta regresiva: 1…', () => count.textContent = '1'],
+        [3000, '3 · Se dan vuelta: las nuevas quedan encima de las que ya estaban.', () => {
+          active(2); count.textContent = ''; put(ha, outL, 320, 1.2, 0, 0); put(hb, outR, 320, 1.2, 0, 0); flip(a, true); flip(b, true);
+        }]
+      ]
+    };
+  },
+
+  /* Muerte Súbita: se mezclan las cartas del centro */
+  sudden(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const mid = at(300, 165), [me, rival] = at([80, 520], [45, 285]), [L, R] = at([250, 350], [125, 205]);
+    const final = at(1.3, 1.2);
+    text(svg, me, 268, 'Tú', 'title'); text(svg, rival, 268, 'Rival', 'title');
+    const faces = [[4, 'oros'], [6, 'bastos'], [9, 'copas'], [2, 'copas'], [11, 'espadas'], [7, 'oros']];
+    const cards = faces.map(([n, s]) => card(svg, n, s));
+    const mix = icon(svg, 0, 0, 'shuffle');
+    const mine = cards[3], theirs = cards[4];
+    const rest = cards.filter(c => c !== mine && c !== theirs);
+    const shuffle = dir => cards.forEach((c, i) => put(c, mid + dir * (i % 2 ? 26 : -26), 110, 1.15, dir * (i % 2 ? 12 : -12)));
+    return {
+      size: at([600, 285], [330, 285]),
+      reset() {
+        cards.forEach((c, i) => { const l = i < 3; put(c, mid + (l ? -55 : 55) + (i % 3) * 3, 110 + (i % 3) * 3, 1.15); flip(c, true); });
+        put(mix, mid, 40, 1, 0, 0);
+      },
+      steps: [
+        [1500, 'Nadie tiene mazo, pero los dos conservan cartas.'],
+        [900, '1 · Se retiran y se mezclan las cartas centrales…', () => cards.forEach((c, i) => { flip(c, false); put(c, mid + i, 110 + i, 1.15); })],
+        [450, '…y se mezclan.', () => { put(mix, mid, 40, 1.5); shuffle(1); }],
+        [450, '…y se mezclan.', () => shuffle(-1)],
+        [450, '…y se mezclan.', () => shuffle(1)],
+        [700, '…y se mezclan.', () => cards.forEach((c, i) => put(c, mid + i, 110 + i, 1.15))],
+        [1700, '2 · Una al azar a cada uno.', () => {
+          put(mix, mid, 40, .3, 0, 0); put(mine, me, 200, 1.15); put(theirs, rival, 200, 1.15);
+          rest.forEach((c, i) => put(c, mid + i, 50 + i, .9, 0, .45));
+        }],
+        [1300, '3 · Saque y se sigue: las dos al centro, boca abajo…', () => { put(mine, L, 170, final); put(theirs, R, 170, final); }],
+        [2800, '…se dan vuelta y se sigue jugando.', () => { flip(mine, true); flip(theirs, true); }]
+      ]
+    };
+  },
+
+  /* Las 4 cartas pasan de la mesa a la mano (en celular, de arriba hacia abajo) */
+  inhand(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const cx = at(455, 165), fanY = at(100, 280), sayY = at(225, 412);
+    const rowX = i => at(57 + i * 60, 66 + i * 66);
+    text(svg, at(147, 165), at(26, 22), 'Tus espacios, sin mazo', 'title'); text(svg, cx, at(26, 210), 'Cartas en mano', 'title');
+    el(svg, 'path', { class: 'arrow', d: at('M285 105 L335 105', 'M165 155 L165 185'), 'marker-end': 'url(#head)' });
+    const cards = [[3, 'oros'], [8, 'bastos'], [10, 'copas'], [1, 'espadas']].map(([n, s]) => card(svg, n, s));
+    const h = hand(svg, cx, fanY + 200, 1.4);
+    const say = pill(svg, '«¡Cartas en mano!»', 190);
+    const fan = [[-48, 10, -24], [-16, 0, -8], [16, 0, 8], [48, 10, 24]];
+    return {
+      size: at([600, 250], [330, 436]),
+      reset() {
+        cards.forEach((c, i) => { put(c, rowX(i), at(105, 95), 1.1); flip(c, true); });
+        put(h, cx, fanY + 200, 1.4, 0, 0); put(say, cx, sayY, .3, 0, 0);
+      },
+      steps: [
+        [1500, 'Se acabó el mazo: tus cartas siguen en la mesa.'],
+        [1500, 'Puedes levantarlas, como en el 150.', () => {
+          cards.forEach((c, i) => put(c, cx + fan[i][0], fanY + fan[i][1], 1.15, fan[i][2])); put(h, cx, fanY + 60, 1.4);
+        }],
+        [1800, 'Tienes que decir «Cartas en mano».', () => put(say, cx, sayY, 1)],
+        [1800, 'Tu rival solo ve el dorso: no puede anticipar tu jugada.', () => cards.forEach(c => flip(c, false))],
+        [2200, 'Tú, en cambio, las ves perfectamente.', () => cards.forEach(c => flip(c, true))]
+      ]
+    };
+  },
+
+  /* MITI: 13 cartas repartidas una por una (en celular, contadas en dos filas) */
+  miti(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const [L, R] = at([200, 400], [95, 235]), pileY = at(90, 75);
+    const gx = at([135, 345, 485], [60, 175, 275]), lblY = at(318, 318);
+    const slots = [0, 1, 2].map(() => el(svg, 'g'));
+    text(slots[0], gx[0], lblY, at('Culpable (fondo del mazo)', 'Culpable'));
+    text(slots[1], gx[1], lblY, at('Carril izquierdo', 'Carril izq.'));
+    text(slots[2], gx[2], lblY, at('Carril derecho', 'Carril der.'));
+    const small = Array.from({ length: 13 }, () => { const g = group(svg); use(g, 'card-back'); return g; });
+    const tops = [cardAt(svg, 4, 'oros', 0, 0), cardAt(svg, 9, 'copas', 0, 0)];
+    const bL = at([170, 40], [45, 40]), bR = at([450, 40], [290, 40]);
+    const nL = badge(svg, ...bL, 7), nR = badge(svg, ...bR, 6);
+    const eq = text(svg, at(300, 165), at(190, 200), '', 'big');
+    const res = [text(slots[0], gx[0], 340, '6 cartas', 'mut'), text(slots[1], gx[1], 340, '3 cartas', 'mut'), text(slots[2], gx[2], 340, '3 cartas', 'mut')];
+    const extra = small[12];
+    const lined = i => at([48 + i * 42, 90], [42 + (i % 7) * 41, 50 + Math.floor(i / 7) * 62]);
+    return {
+      size: at([600, 350], [330, 350]),
+      reset() {
+        small.forEach((c, i) => { const l = i < 7, k = l ? i : i - 7; put(c, (l ? L : R) + k * 3, pileY + k * 2, 1); });
+        put(tops[0], L + 18, pileY + 12, 1); put(tops[1], R + 15, pileY + 10, 1);
+        put(nL, ...bL); put(nR, ...bR);
+        eq.textContent = '7 + 6 = 13'; slots.forEach(g => show(g, false)); res[2].textContent = '3 cartas';
+      },
+      steps: [
+        [1800, 'En los carriles hay 7 cartas y 6 cartas.'],
+        [2000, '1 · Se juntan y se cuentan: son 13.', () => {
+          tops.forEach(c => c.style.opacity = 0); put(nL, ...bL, .3, 0, 0); put(nR, ...bR, .3, 0, 0);
+          small.forEach((c, i) => put(c, ...lined(i), .72));
+        }],
+        [2000, '2 · El total es impar: se descuenta 1 carta.', () => { put(extra, ...at([552, 42], [300, 128]), .72, 18); eq.textContent = '13 − 1 = 12'; }],
+        [2200, '3 · El culpable se lleva la mitad: 6, al fondo de su mazo.', () => {
+          small.slice(0, 6).forEach((c, i) => put(c, gx[0] - 13 + i * 5, 262 - i * 2, .9)); eq.textContent = '12 ÷ 2 = 6'; show(slots[0]);
+        }],
+        [2200, 'La otra mitad vuelve a los carriles: 3 por carril.', () => {
+          small.slice(6, 9).forEach((c, i) => put(c, gx[1] - 7 + i * 7, 262 - i * 2, .9));
+          small.slice(9, 12).forEach((c, i) => put(c, gx[2] - 7 + i * 7, 262 - i * 2, .9));
+          eq.textContent = '6 ÷ 2 = 3'; show(slots[1]); show(slots[2]);
+        }],
+        [1800, 'La descontada va a uno de los dos carriles.', () => { put(extra, gx[2] + 14, 254, .9, 14); res[2].textContent = '3 + 1 cartas'; }],
+        [2600, '4 · Después de un MITI, siempre se hace un saque.', () => eq.textContent = '+ saque']
+      ]
+    };
+  },
+
+  /* Stackear: dos 6 en un espacio y carta nueva */
+  stack(svg, ctl, narrow) {
+    const at = (wide, small) => narrow ? small : wide;
+    const xs = at([90, 170, 250, 330], [36, 100, 164, 228]), size = at(1.15, 1.05);
+    const lane = at([300, 74], [132, 74]), deckPos = at([472, 220], [292, 220]), deckS = at(1.15, .95);
+    const half = at(32, 30);
+    xs.forEach(x => el(svg, 'rect', { class: 'slot', x: x - half, y: 172, width: half * 2, height: 96, rx: 8 }));
+    text(svg, lane[0], 18, 'Carril', 'mut'); text(svg, at(210, 132), 292, 'Tus 4 espacios', 'mut'); text(svg, deckPos[0], 292, 'Tu mazo', 'mut');
+    pile(svg, ...lane, 1.1); cardAt(svg, 7, 'oros', ...lane, 1.1);
+    const sixA = card(svg, 6, 'oros'), sixB = card(svg, 6, 'espadas');
+    cardAt(svg, 9, 'copas', xs[2], 220, size); cardAt(svg, 2, 'bastos', xs[3], 220, size);
+    const fresh = card(svg, 4, 'oros', false);
+    deck(svg, ...deckPos, deckS);
+    return {
+      size: at([600, 300], [330, 300]),
+      reset() {
+        put(sixA, xs[0], 220, size); put(sixB, xs[1], 220, size); put(fresh, ...deckPos, deckS, 0, 0); flip(fresh, false);
+        highlight(sixA, false); highlight(sixB, false); highlight(fresh, false);
+      },
+      steps: [
+        [1500, 'Tienes dos 6 en tus espacios.', () => { highlight(sixA, true); highlight(sixB, true); }],
+        [1500, 'Apílalos: los dos ocupan un solo espacio.', () => put(sixB, xs[0], 204, size)],
+        [1600, 'El espacio libre se repone con la carta de arriba del mazo.', () => { put(fresh, xs[1], 220, size); flip(fresh, true); highlight(fresh, true); }],
+        [1600, 'Ahora ves 5 cartas en 4 espacios.', () => highlight(fresh, false)],
+        [1600, 'Se tira una a la vez: un 6 sobre el 7…', () => put(sixB, ...lane, 1.1, 8)],
+        [2600, '…y el espacio sigue ocupado hasta que la pila se vacíe.', () => highlight(sixB, false)]
+      ]
+    };
+  },
+
+  /* Dónde van las manos (en celular, un caso arriba del otro) */
+  hands(svg, ctl, narrow) {
+    const block = [0, 1].map(i => narrow ? { x: 10, y: i * 302, w: 310 } : { x: 14 + i * 300, y: 0, w: 272 });
+    const center = block.map(b => b.x + b.w / 2);
+    ['CON TUS 4 ESPACIOS', 'CON CARTAS EN MANO'].forEach((t, i) => text(svg, center[i], block[i].y + 18, t, 'title'));
+    const red = [], green = [];
+    block.forEach(({ x, y, w }, i) => {
+      red.push(el(svg, 'rect', { class: 'zone z-red', x, y: y + 32, width: w, height: 112 }));
+      green.push(el(svg, 'rect', { class: 'zone z-green', x, y: y + 166, width: w, height: 124 }));
+      el(svg, 'line', { class: 'limit', x1: x, y1: y + 155, x2: x + w, y2: y + 155 });
+      cardAt(svg, 6, 'copas', center[i] - 50, y + 80); cardAt(svg, 12, 'oros', center[i] + 34, y + 80);
+    });
+    const hand4 = [[5, 'espadas'], [7, 'oros'], [11, 'copas'], [1, 'espadas']];
+    const mine = hand4.map(([n, s], i) => cardAt(svg, n, s, center[0] - 90 + i * 60, block[0].y + 213));
+    hand4.forEach(([n, s], i) => put(card(svg, n, s), center[1] - 42 + i * 28, block[1].y + 213 + Math.abs(i - 1.5) * 6, 1, -24 + i * 16));
+    const h = [hand(svg, 0, 0), hand(svg, 0, 0)];
+    const no = block.map(b => text(svg, b.x + 60, b.y + 134, 'Adelante: NO', 'lbl no'));
+    text(svg, center[0], block[0].y + 278, 'A la altura: SÍ', 'lbl ok'); text(svg, center[1], block[1].y + 278, 'Misma altura: SÍ', 'lbl ok');
+    const cross = [icon(svg, 0, 0, 'cancel', 'no'), icon(svg, 0, 0, 'cancel', 'no')];
+    const rest = () => { put(h[0], center[0] - 88, block[0].y + 225); put(h[1], center[1], block[1].y + 232); };
+    const front = i => put(h[i], center[i] + 82, block[i].y + 82);
+    const marks = on => {
+      no.forEach(n => n.style.opacity = on ? 1 : .35);
+      cross.forEach((c, i) => put(c, block[i].x + block[i].w - 26, block[i].y + 100, on ? 1 : .3, 0, on ? 1 : 0));
+    };
+    return {
+      size: narrow ? [330, 596] : [600, 300],
+      reset() { rest(); marks(false); put(mine[1], center[0] - 30, 213); red.concat(green).forEach(z => z.classList.remove('on')); },
+      steps: [
+        [1800, 'Las manos esperan a la altura de tus 4 cartas.'],
+        [1800, 'Nunca por delante.', () => { front(0); front(1); marks(true); }],
+        [1600, 'Vuelven a su altura, encima de las cartas o algo detrás.', () => { rest(); marks(false); }],
+        [1300, 'Solo se pasa el límite para tirar una carta o hacer CHIN.', () => { put(mine[1], center[0] - 50, 80, 1, -8); put(h[0], center[0] - 42, 112); }],
+        [2000, 'Solo se pasa el límite para tirar una carta o hacer CHIN.', () => rest()]
+      ]
+    };
+  },
+
+  /* Ejemplo de partida: puntos ronda a ronda */
+  match(svg, ctl, narrow) {
+    const rows = document.querySelectorAll('#matchTable tbody tr');
+    const start = narrow ? 62 : 100, full = narrow ? 228 : 420;
+    const bar = (y, cls, name) => {
+      text(svg, narrow ? 30 : 50, y + 5, name, 'title');
+      el(svg, 'rect', { class: 'bar-bg', x: start, y: y - 13, width: full, height: 26, rx: 6 });
+      const g = group(svg);
+      el(g, 'rect', { class: cls, x: 0, y: -13, width: full, height: 26 });
+      return { g, y, value: text(svg, narrow ? 312 : 560, y + 6, '', 'title') };
+    };
+    const ana = bar(45, 'bar-a', 'Ana'), beto = bar(100, 'bar-b', 'Beto');
+    /* La barra se estira en horizontal: 50 puntos = barra llena */
+    const set = (b, v) => { b.g.style.transform = `translate(${start}px, ${b.y}px) scale(${v / 50}, 1)`; b.value.textContent = v; };
+    const data = [
+      [10, 10, 'Los dos empiezan con 10 fichas.'],
+      [13, 8, 'Ronda 1 · apuestas 3 / 2 · gana Ana: +3.'],
+      [9, 21, 'Ronda 2 · 4 / 8 (todo) · gana Beto: +8 y una negra (+5).'],
+      [23, 11, 'Ronda 3 · 9 (todo) / 10 · gana Ana: +9 y una negra (+5).'],
+      [29, 6, 'Ronda 4 · 5 / 5 · gana Ana: +5 y una blanca (+1).'],
+      [36, 0, 'Ronda 5 · 6 / 6 (todo) · Ana: +6 y blanca (+1). Beto se quedó sin fichas.']
+    ];
+    const mark = i => rows.forEach((r, k) => r.classList.toggle('now', k === i));
+    return {
+      size: narrow ? [330, 130] : [600, 130],
+      reset() { set(ana, 10); set(beto, 10); mark(-1); },
+      steps: data.map(([a, b, caption], i) => [i === 5 ? 3500 : 2100, caption, () => { set(ana, a); set(beto, b); mark(i - 1); }])
+    };
+  }
+};
+
+/* ============================================================
+   3) MOTOR DE ANIMACIÓN
+   Reproduce los pasos, al terminar funde a transparente,
+   vuelve al inicio y repite en bucle.
+   ============================================================ */
+/* Velocidad de las escenas: los tiempos de cada paso se dividen por este número */
+const SPEED = 1.25;
+const FADE = 600; // fundido entre vueltas (con SPEED dura los .48s del CSS)
+const players = [];
+/* Pantalla de celular: las escenas usan su disposición vertical */
+const narrowQuery = matchMedia('(max-width: 640px)');
+
+function mount(fig) {
+  /* Arma la estructura de la escena: dibujo, explicación, botones y nota */
+  const narrow = narrowQuery.matches;
+  const note = (narrow && fig.dataset.noteNarrow) || fig.dataset.note;
+  fig.innerHTML = `<div class="stage"><svg role="img"></svg></div>
+    <div class="caption"></div>
+    <div class="controls">
+      <button type="button" class="play"><span class="ms">pause</span></button>
+      <span class="timeline"><i></i></span>
+      <button type="button" class="again" aria-label="Volver a empezar" title="Volver a empezar"><span class="ms">replay</span></button>
+    </div>` + (note ? `<figcaption>${note}</figcaption>` : '');
+  const stage = fig.querySelector('.stage'), svg = fig.querySelector('svg'), caption = fig.querySelector('.caption');
+  const playBtn = fig.querySelector('.play'), line = fig.querySelector('.timeline i');
+  const p = { narrow, visible: false, paused: false, held: false, t: 0, i: 0, done: 0, fading: false };
+
+  const icons = () => {
+    playBtn.firstElementChild.textContent = p.paused ? 'play_arrow' : 'pause';
+    playBtn.setAttribute('aria-label', p.paused ? 'Reproducir' : 'Pausar');
+    playBtn.title = p.paused ? 'Reproducir' : 'Pausar';
+  };
+  /* Pausa la escena y muestra un texto propio (lo usa la escalera al tocar un número) */
+  const hold = msg => { p.paused = p.held = true; p.fading = false; stage.classList.remove('is-fading'); caption.textContent = msg; icons(); };
+
+  const scene = SCENES[fig.dataset.scene](svg, { hold }, narrow);
+  const [w, h] = scene.size;
+  svg.setAttribute('viewBox', scene.view || `0 0 ${w} ${h}`);
+  svg.setAttribute('aria-label', note || scene.steps[0][1]);
+  /* Tope de ancho para que los dibujos angostos no queden gigantes */
+  if (w <= 400) svg.style.maxWidth = (narrow ? w * 1.3 : w) + 'px';
+  const total = scene.steps.reduce((sum, s) => sum + s[0], 0);
+
+  const run = i => { caption.textContent = scene.steps[i][1]; scene.steps[i][2]?.(); };
+  /* Deja la escena en su estado inicial sin animar el regreso */
+  const restart = () => {
+    svg.classList.add('no-anim');
+    scene.reset();
+    svg.getBoundingClientRect();
+    svg.classList.remove('no-anim');
+    Object.assign(p, { t: 0, i: 0, done: 0, fading: false, held: false });
+    stage.classList.remove('is-fading');
+    line.style.transform = 'scaleX(0)';
+    run(0);
+  };
+
+  p.tick = dt => {
+    if (!p.visible || p.paused) return;
+    p.t += dt;
+    if (p.fading) { if (p.t >= FADE) restart(); return; }
+    line.style.transform = `scaleX(${Math.min((p.done + p.t) / total, 1)})`;
+    if (p.t < scene.steps[p.i][0]) return;
+    p.done += scene.steps[p.i][0];
+    p.t = 0;
+    if (p.i < scene.steps.length - 1) run(++p.i);
+    else { p.fading = true; stage.classList.add('is-fading'); }
+  };
+
+  playBtn.addEventListener('click', () => {
+    p.paused = !p.paused;
+    if (!p.paused && p.held) restart();
+    icons();
+  });
+  fig.querySelector('.again').addEventListener('click', () => { p.paused = false; restart(); icons(); });
+
+  restart();
+  icons();
+  players.push(p);
+  return p;
+}
+
+/* Monta todas las escenas y solo anima las que se están viendo */
+const watcher = new IntersectionObserver(list => list.forEach(e => e.target.player.visible = e.isIntersecting), { threshold: .25 });
+/* Las escenas se montan de a una, cediendo el control entre cada una,
+   para que la página responda desde el principio en celulares lentos */
+const pendingScenes = [...document.querySelectorAll('.scene')];
+(function mountNext() {
+  const fig = pendingScenes.shift();
+  if (!fig) {
+    /* Si se entró con un enlace a una sección, se vuelve a ubicar con las alturas finales */
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+    return;
+  }
+  fig.player = mount(fig);
+  watcher.observe(fig);
+  setTimeout(mountNext);
+})();
+
+/* Al girar el celular o cambiar el ancho se vuelven a armar las escenas con la otra disposición */
+function rebuild() {
+  players.length = 0;
+  document.querySelectorAll('.scene').forEach(fig => {
+    /* Se salta lo que todavía no se montó o ya tiene la disposición correcta: así un cambio
+       momentáneo de ancho (imprimir, capturas) no reinicia las animaciones */
+    if (!fig.player) return;
+    if (fig.player.narrow === narrowQuery.matches) { players.push(fig.player); return; }
+    const seen = fig.player.visible;
+    fig.player = mount(fig);
+    fig.player.visible = seen;
+  });
+  drawChips();
+}
+/* Se espera a que el ancho quede quieto: cambios de un instante (imprimir, capturas) no reinician nada */
+let rebuildTimer;
+narrowQuery.addEventListener('change', () => {
+  clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(rebuild, 250);
+});
+
+/* Reloj de las animaciones: unos 12 avisos por segundo alcanzan (el movimiento fluido lo hace el CSS)
+   y gastan mucha menos batería que redibujar en cada fotograma */
+let last = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(now - last, 200);
+  last = now;
+  players.forEach(p => p.tick(dt * SPEED));
+}, 80);
+
+/* ============================================================
+   4) FICHAS DIBUJADAS
+   ============================================================ */
+function drawChips() {
+  const svg = document.getElementById('chips'), narrow = narrowQuery.matches;
+  svg.replaceChildren();
+  svg.setAttribute('viewBox', narrow ? '0 0 330 230' : '0 0 600 120');
+  /* [x, y, color, letra, color de las marcas]; en celular, blanca y negra van en una segunda fila */
+  const list = [[narrow ? 90 : 90, 45, 'red', 'R', 'white'], [narrow ? 165 : 160, 45, 'green', 'V', 'white'], [narrow ? 240 : 230, 45, 'blue', 'A', 'white'],
+                [narrow ? 100 : 380, narrow ? 160 : 45, 'white', '', 'blue'], [narrow ? 230 : 510, narrow ? 160 : 45, 'black', '', 'white']];
+  list.forEach(([x, y, color, letter, marks]) => {
+    const wrap = el(svg, 'g', { class: 'chip-g' });
+    const g = el(wrap, 'g', { class: 'chip' });
+    el(g, 'circle', { class: 'chip-body', cx: x, cy: y, r: 33, style: `fill: var(--c-chip-${color})` });
+    el(g, 'circle', { class: 'chip-marks', cx: x, cy: y, r: 27, style: `stroke: var(--c-chip-${marks})` });
+    el(g, 'circle', { class: 'chip-center', cx: x, cy: y, r: 19 });
+    text(wrap, x, y + 6, letter, 'chip-letter');
+  });
+  text(svg, narrow ? 165 : 160, 108, 'Normales: roja, verde, azul', 'mut');
+  text(svg, narrow ? 100 : 380, narrow ? 222 : 108, 'Blanca: vale 1', 'mut');
+  text(svg, narrow ? 230 : 510, narrow ? 222 : 108, 'Negra: vale 5', 'mut');
+}
+drawChips();
+
+/* ============================================================
+   5) INTERFAZ: índice, tema, imprimir, apariciones, buscador y calculadora
+   ============================================================ */
+const toc = document.getElementById('toc'), veil = document.getElementById('tocVeil'), menuBtn = document.getElementById('menuBtn');
+
+/* Arma el índice (lateral y el del contenido) a partir de las secciones */
+document.querySelectorAll('section[data-icon]').forEach(sec => {
+  const [num, title] = sec.querySelectorAll('h2 span');
+  const icon = sec.dataset.icon;
+  sec.querySelector('h2').insertAdjacentHTML('beforeend', `<span class="ms" aria-hidden="true">${icon}</span>`);
+  const link = `<a href="#${sec.id}"><span class="n">${num.textContent}</span><span class="ms" aria-hidden="true">${icon}</span><span>${title.textContent}</span></a>`;
+  toc.insertAdjacentHTML('beforeend', link);
+  document.getElementById('indexList').insertAdjacentHTML('beforeend', link);
+});
+
+/* Panel del índice en celulares */
+const setMenu = open => {
+  toc.classList.toggle('open', open); veil.classList.toggle('open', open);
+  menuBtn.setAttribute('aria-expanded', open);
+  menuBtn.firstElementChild.textContent = open ? 'close' : 'menu';
+};
+menuBtn.addEventListener('click', () => setMenu(!toc.classList.contains('open')));
+veil.addEventListener('click', () => setMenu(false));
+toc.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
+/* Marca en el índice la sección que se está leyendo y avanza la barra de progreso */
+const sections = [...document.querySelectorAll('section[data-icon]')];
+let current = null;
+function onScroll() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  document.getElementById('progress').style.transform = `scaleX(${max ? scrollY / max : 0})`;
+  const sec = sections.filter(s => s.getBoundingClientRect().top < innerHeight * .35).pop();
+  if (sec === current) return;
+  current = sec;
+  toc.querySelectorAll('a').forEach(a => a.classList.toggle('active', !!sec && a.hash === '#' + sec.id));
+  toc.querySelector('a.active')?.scrollIntoView({ block: 'nearest' });
+}
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+/* Tema claro / oscuro: sigue al sistema hasta que se toca el switch, y lo recuerda */
+const sw = document.getElementById('themeSwitch'), darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function syncTheme() {
+  const theme = document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+  sw.checked = theme === 'dark';
+  document.getElementById('themeIcon').textContent = sw.checked ? 'dark_mode' : 'light_mode';
+}
+sw.addEventListener('change', () => {
+  const theme = sw.checked ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('chin-tema', theme); } catch (e) {}
+  syncTheme();
+});
+darkQuery.addEventListener('change', syncTheme);
+syncTheme();
+
+/* Imprimir el PDF: se carga oculto y se manda a imprimir.
+   Si el navegador no lo permite (archivo local o celular), se abre en otra pestaña. */
+const PDF = 'CHIN-Reglamento-Oficial.pdf';
+document.getElementById('printBtn').addEventListener('click', () => {
+  if (location.protocol === 'file:' || matchMedia('(pointer: coarse)').matches) { window.open(PDF, '_blank'); return; }
+  document.getElementById('printFrame')?.remove();
+  const frame = document.createElement('iframe');
+  frame.id = 'printFrame';
+  frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+  frame.onload = () => {
+    try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+    catch (e) { location.href = PDF; }
+  };
+  frame.src = PDF;
+  document.body.appendChild(frame);
+});
+
+/* Aparición suave de párrafos y bloques al entrar en pantalla, escalonada */
+const blocks = 'h1, h2, h3, p, li, .call, .tile, .tbl, .calc, .search, figure, .features > div, .credits, .index a';
+const targets = [...document.querySelectorAll('main :is(' + blocks + ')')]
+  .filter(n => !n.parentElement.closest('.call, .tile, figure, .tbl, .calc, .features, li'));
+const revealer = new IntersectionObserver(entries => {
+  entries.filter(e => e.isIntersecting).forEach((e, i) => {
+    const node = e.target;
+    node.style.transitionDelay = Math.min(i * 56, 448) + 'ms';
+    node.classList.add('in');
+    revealer.unobserve(node);
+    /* Al terminar se quitan las clases para no interferir con los efectos al pasar el mouse */
+    setTimeout(() => { node.classList.remove('reveal', 'in'); node.style.transitionDelay = ''; }, 1040);
+  });
+}, { rootMargin: '0px 0px -6% 0px' });
+targets.forEach(n => { n.classList.add('reveal'); revealer.observe(n); });
+
+/* Buscador de situaciones especiales (ignora mayúsculas y acentos) */
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+document.getElementById('search').addEventListener('input', e => {
+  const q = plain(e.target.value.trim());
+  let found = 0;
+  document.querySelectorAll('#cases tbody tr').forEach(row => {
+    row.hidden = !plain(row.textContent).includes(q);
+    if (!row.hidden) found++;
+  });
+  document.getElementById('noCases').hidden = found > 0;
+});
+
+/* Calculadora de MITI: aplica los pasos de la sección 13 */
+const mitiL = document.getElementById('mitiL'), mitiR = document.getElementById('mitiR'), mitiWho = document.getElementById('mitiWho');
+function miti() {
+  const clean = input => Math.max(0, Math.min(48, Math.floor(Number(input.value) || 0)));
+  const total = clean(mitiL) + clean(mitiR), odd = total % 2, half = (total - odd) / 2;
+  const cards = n => n === 1 ? '1 carta' : n + ' cartas';
+  let msg = `Total: <b>${cards(total)}</b>.` + (odd ? ' Es impar: se descuenta 1.' : '');
+  if (mitiWho.value === '1') {
+    msg += ` El culpable se lleva <b>${cards(half)}</b> al fondo de su mazo.` +
+           ` Vuelven <b>${Math.ceil(half / 2)}</b> a un carril y <b>${Math.floor(half / 2)}</b> al otro` +
+           (odd ? ', y la descontada va a uno de ellos.' : '.');
+  } else {
+    msg += ` Cada jugador se lleva <b>${cards(half)}</b> al fondo de su mazo.`;
+  }
+  document.getElementById('mitiOut').innerHTML = msg + ' Después, saque.';
+}
+[mitiL, mitiR, mitiWho].forEach(n => n.addEventListener('input', miti));
+miti();

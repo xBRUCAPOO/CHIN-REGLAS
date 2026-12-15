@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- ============================================================
+     CHIN - Reglamento Oficial (versión web del PDF)
+     Contenido aquí; estilos en styles.css y animaciones en script.js.
+     Créditos: xBRUCAPOO
+     ============================================================ -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHIN - Reglamento Oficial</title>
+<meta name="description" content="Reglamento oficial de CHIN: dos jugadores, dos carriles y muy poca paciencia.">
+
+<!-- Vista previa al compartir el enlace (WhatsApp, Discord, Facebook, X...).
+     Las direcciones deben ser completas: si la web se publica en otro lugar, cambiarlas. -->
+<link rel="canonical" href="https://xbrucapoo.github.io/CHIN-REGLAS/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="CHIN">
+<meta property="og:title" content="CHIN - Reglamento Oficial">
+<meta property="og:description" content="Dos jugadores, dos carriles y muy poca paciencia. Aprende a jugar con animaciones paso a paso.">
+<meta property="og:url" content="https://xbrucapoo.github.io/CHIN-REGLAS/">
+<meta property="og:image" content="https://xbrucapoo.github.io/CHIN-REGLAS/compartir.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="CHIN: dos cartas con el número 7, dos manos encima y el cartel ¡CHIN!">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Ícono de la pestaña: el dorso de carta del proyecto -->
+<link rel="icon" type="image/png" href="Icon.png">
+
+<!-- Tipografías e íconos de Google Fonts (icon_names pide solo los íconos usados, en orden alfabético) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Space+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=back_hand,block,bolt,cancel,check_circle,close,dark_mode,download,emoji_events,gavel,group,help,info,layers,light_mode,lightbulb,menu,menu_book,pause,play_arrow,playing_cards,poker_chip,print,record_voice_over,replay,rule,search,sentiment_very_satisfied,shuffle,stacks,style,swap_vert,table_restaurant,theater_comedy,timer,visibility_off,warning&display=block">
+
+<!-- Aplica el tema guardado antes de pintar la página, para evitar un parpadeo -->
+<script>
+  document.documentElement.classList.add('js');
+  try { const t = localStorage.getItem('chin-tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+
+<!-- Estilos y script en archivos aparte. Al cambiarlos, subir el número ?v= para que no quede la versión vieja en caché -->
+<link rel="stylesheet" href="styles.css?v=1.3">
+<script src="script.js?v=1.3" defer></script>
+</head>
+<body>
+
+<!-- Dibujos reutilizables de las cartas y la mano, extraídos del PDF original -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <defs>
+    <pattern id="crosshatch" width="6" height="6" patternUnits="userSpaceOnUse"><path class="f-none s-acc" stroke-width=".5" opacity=".55" d="M0 0L6 6M6 0L0 6"/></pattern>
+    <marker id="head" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="arrow-head" d="M0 0L10 5L0 10Z"/></marker>
+    <g id="card-back"><rect class="c-body" x="-25.5" y="-38.75" width="51" height="77.5" rx="5"/><rect x="-21" y="-34.25" width="42" height="68.5" rx="2" fill="url(#crosshatch)"/><rect class="f-none s-acc" x="-21" y="-34.25" width="42" height="68.5" rx="2" stroke-width=".82"/></g>
+    <g id="frame-oros"><path class="f-none s-acc" stroke-width="0.82" d="M-20.9 -34.2L-20.9 34.2M20.9 -34.2L20.9 34.2M-20.9 -34.2L20.9 -34.2M-20.9 34.2L20.9 34.2"/></g>
+    <g id="frame-copas"><path class="f-none s-acc" stroke-width="0.82" d="M-20.9 -34.2L-20.9 34.2M20.9 -34.2L20.9 34.2M-20.9 -34.2L-2.6 -34.2M2.6 -34.2L20.9 -34.2M-20.9 34.2L-2.6 34.2M2.6 34.2L20.9 34.2"/></g>
+    <g id="frame-espadas"><path class="f-none s-acc" stroke-width="0.82" d="M-20.9 -34.2L-20.9 34.2M20.9 -34.2L20.9 34.2M-20.9 -34.2L-9.5 -34.2M-4.4 -34.2L4.4 -34.2M9.5 -34.2L20.9 -34.2M-20.9 34.2L-9.5 34.2M-4.4 34.2L4.4 34.2M9.5 34.2L20.9 34.2"/></g>
+    <g id="frame-bastos"><path class="f-none s-acc" stroke-width="0.82" d="M-20.9 -34.2L-20.9 34.2M20.9 -34.2L20.9 34.2M-20.9 -34.2L-13 -34.2M-7.9 -34.2L-2.6 -34.2M2.6 -34.2L7.9 -34.2M13 -34.2L20.9 -34.2M-20.9 34.2L-13 34.2M-7.9 34.2L-2.6 34.2M2.6 34.2L7.9 34.2M13 34.2L20.9 34.2"/></g>
+    <g id="pip-oros"><circle class="f-sky s-ink" stroke-width="1.17" r="11.7"/><circle class="f-wht s-ink" stroke-width="1.17" r="6.9"/><circle class="f-acc s-ink" stroke-width="1.17" r="2.8"/></g>
+    <g id="pip-copas"><path class="f-sky s-ink" stroke-width="0.65" d="M-6 -6.7L6 -6.7C6 -1.3 3.6 1.6 1.2 2.2L1.2 4.6L4.2 4.6L4.2 6.7L-4.2 6.7L-4.2 4.6L-1.2 4.6L-1.2 2.2C-3.6 1.6 -6 -1.3 -6 -6.7"/><path class="f-none s-ink" stroke-width="0.65" d="M-4.8 -4L4.8 -4"/></g>
+    <g id="pip-espadas"><path class="f-wht s-ink" stroke-width="0.58" d="M0 -7.1L1.7 -4.8L1.7 1.6L-1.7 1.6L-1.7 -4.8L0 -7.1"/><path class="f-none s-ink" stroke-width="0.58" d="M0 -5.3L0 1.1"/><path class="f-sky s-ink" stroke-width="0.58" d="M-4.3 1.6L-4.3 3.2L4.3 3.2L4.3 1.6ZM-1.1 3.2L-1.1 5.3L1.1 5.3L1.1 3.2Z"/><circle class="f-sky s-ink" stroke-width="0.58" cy="5.9" r="1.3"/></g>
+    <g id="pip-bastos"><path class="f-sky s-ink" stroke-width="0.49" d="M-4.5 5L-2.8 5.9L-0.3 2.5L2.7 -0.5C5.1 -3 -0.9 -6.7 -2 -3.3L-3 1L-4.5 5"/><path class="f-none s-ink" stroke-width="0.49" d="M-1.7 -2.9L-2.7 -4.9M1 1.1L3.2 1.3M-2.9 1.1L-4.2 -0.1M0.1 -3.4L1.1 -2.4M-1.2 -0L-0.2 1"/><path class="f-acc s-ink" stroke-width="0.49" d="M-4.7 4.7L-2.3 5.9L-2.8 6.7L-5.1 5.4L-4.7 4.7"/></g>
+    <g id="fig-sota"><path class="f-ink" d="M-3.2 -1.6C-4 -2.4 -4.5 -3.5 -4.5 -4.8C-4.5 -6.1 -4 -7.2 -3.2 -8C-2.4 -8.8 -1.3 -9.2 0 -9.2C1.3 -9.2 2.4 -8.8 3.2 -8C4 -7.2 4.5 -6.1 4.5 -4.8C4.5 -3.5 4 -2.4 3.2 -1.6C2.4 -0.7 1.3 -0.3 0 -0.3C-1.3 -0.3 -2.4 -0.7 -3.2 -1.6M-9.5 9.2L-9.5 6.4C-9.5 5.7 -9.3 5 -9 4.5C-8.6 4 -8.1 3.6 -7.5 3.3C-6.2 2.7 -4.9 2.2 -3.7 1.9C-2.5 1.7 -1.2 1.5 0 1.5C1.2 1.5 2.5 1.7 3.7 2C4.9 2.3 6.1 2.7 7.5 3.3C8.1 3.6 8.6 4 9 4.5C9.3 5 9.5 5.7 9.5 6.4L9.5 9.2L-9.5 9.2"/></g>
+    <g id="fig-caballo"><path class="f-ink" d="M-7.4 11.9L-7.4 7.1C-7.4 6.8 -7.3 6.5 -7.1 6.2C-6.9 5.9 -6.7 5.7 -6.4 5.6L0.1 2.4L0.1 -0.5L-4.7 1.8C-4.9 1.9 -5.2 2 -5.4 2.1C-5.6 2.1 -5.9 2.1 -6.1 2.1C-6.7 2.1 -7.2 2 -7.7 1.7C-8.3 1.4 -8.7 1 -8.9 0.4C-9.2 -0.1 -9.3 -0.6 -9.3 -1.2C-9.2 -1.7 -9.1 -2.3 -8.8 -2.7L-4.8 -8.6L-7.1 -11.9L-0.2 -11.9C2.4 -11.9 4.7 -11 6.5 -9.2C8.4 -7.3 9.3 -5.1 9.3 -2.4L9.3 11.9L-7.4 11.9"/></g>
+    <g id="fig-rey"><path class="f-ink" d="M-8.2 10.7L-8.2 8.9L8.2 8.9L8.2 10.7L-8.2 10.7M-8.3 6.4L-9.9 -3.5C-10.8 -3.4 -11.9 -4 -11.9 -4.9C-11.9 -5.7 -11.2 -6.4 -10.4 -6.4C-9.6 -6.4 -8.9 -5.7 -8.9 -4.9C-8.9 -4.6 -9 -4.3 -9.2 -4L-4.8 -2.1L-0.6 -7.8C-1.1 -8.1 -1.5 -8.6 -1.5 -9.2C-1.5 -10 -0.8 -10.7 0 -10.7C0.8 -10.7 1.5 -10 1.5 -9.2C1.5 -8.6 1.1 -8.1 0.6 -7.8L4.8 -2.1L9.2 -4C9 -4.3 8.9 -4.6 8.9 -4.9C8.9 -5.7 9.6 -6.4 10.4 -6.4C11.2 -6.4 11.9 -5.7 11.9 -4.9C11.9 -4 10.8 -3.4 9.9 -3.5L8.3 6.4L-8.3 6.4"/></g>
+    <g id="comodin-art"><path class="f-sky s-ink" stroke-width="0.56" d="M-11.2 6.1C-12.2 -3.1 -18.4 -6.1 -18.4 -13.3C-11.2 -14.3 -6.1 -9.2 -4.1 -4.1C-4.1 -14.3 -2 -20.4 0 -25.5C3.1 -20.4 5.1 -13.3 4.1 -4.1C6.1 -9.2 11.2 -14.3 18.4 -13.3C18.4 -6.1 12.2 -3.1 11.2 6.1L-11.2 6.1"/><circle class="f-wht s-ink" stroke-width="0.56" cx="-18.4" cy="-13.3" r="2.6"/><circle class="f-wht s-ink" stroke-width="0.56" cy="-25.5" r="2.6"/><circle class="f-wht s-ink" stroke-width="0.56" cx="18.4" cy="-13.3" r="2.6"/><rect class="f-acc s-ink" stroke-width="0.56" x="-11.7" y="5.1" width="23.4" height="5.6" rx="1.5"/></g>
+    <g id="hand"><path class="f-skybg s-ink" stroke-width="1.55" d="M3.7 28.4C-0.3 28.4 -4 27.4 -7.4 25.3C-10.8 23.3 -13.5 20.5 -15.5 17.1L-25.1 1.1L-23.9 -0.2C-23.2 -0.9 -22.4 -1.3 -21.4 -1.3C-20.5 -1.4 -19.6 -1.1 -18.8 -0.6L-11 5.2L-11 -21.3C-11 -21.8 -10.8 -22.2 -10.4 -22.6C-10 -23 -9.6 -23.2 -9 -23.2C-8.5 -23.2 -8.1 -23 -7.7 -22.6C-7.3 -22.2 -7.1 -21.8 -7.1 -21.3L-7.1 -0.6L-0.2 -0.6L-0.2 -26.4C-0.2 -27 -0 -27.4 0.4 -27.8C0.8 -28.2 1.2 -28.4 1.7 -28.4C2.3 -28.4 2.8 -28.2 3.1 -27.8C3.5 -27.4 3.7 -27 3.7 -26.4L3.7 -0.6L10.6 -0.6L10.6 -23.9C10.6 -24.4 10.8 -24.8 11.1 -25.2C11.5 -25.6 12 -25.8 12.5 -25.8C13 -25.8 13.5 -25.6 13.9 -25.2C14.3 -24.8 14.4 -24.4 14.4 -23.9L14.4 -0.6L21.3 -0.6L21.3 -18.7C21.3 -19.2 21.5 -19.7 21.8 -20.1C22.2 -20.4 22.7 -20.6 23.2 -20.6C23.7 -20.6 24.2 -20.4 24.6 -20.1C25 -19.7 25.1 -19.2 25.1 -18.7L25.1 7.2C25.1 13.1 23.1 18.1 18.9 22.2C14.7 26.3 9.6 28.4 3.7 28.4"/></g>
+  </defs>
+</svg>
+
+<!-- HEADER: nombre del juego, creador y, a la derecha, tema / descargar / imprimir -->
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Abrir índice" aria-expanded="false"><span class="ms">menu</span></button>
+  <a class="brand" href="#inicio">
+    <img src="Icon.png" alt="Ícono de CHIN">
+    <span class="brand-text"><span class="brand-name">CHIN</span><span class="brand-by">por xBRUCAPOO</span></span>
+  </a>
+  <div class="topbar-right">
+    <label class="switch" title="Cambiar entre tema claro y oscuro">
+      <input type="checkbox" role="switch" id="themeSwitch" aria-label="Tema oscuro">
+      <span class="track"><span class="thumb"><span class="ms" id="themeIcon">light_mode</span></span></span>
+    </label>
+    <a class="action" href="CHIN-Reglamento-Oficial.pdf" download="CHIN - Reglamento Oficial.pdf"><span class="ms">download</span><span>Descargar PDF</span></a>
+    <button class="action" id="printBtn" type="button"><span class="ms">print</span><span>Imprimir</span></button>
+  </div>
+  <span class="progress" id="progress"></span>
+</header>
+
+<div class="layout">
+
+<!-- Índice lateral (se completa desde el script con los títulos de cada sección) -->
+<nav class="toc" id="toc" aria-label="Índice"><p class="toc-title">Índice</p></nav>
+<div class="toc-veil" id="tocVeil"></div>
+
+<main>
+
+<!-- PORTADA -->
+<div class="hero" id="inicio">
+  <p class="kicker">REGLAMENTO OFICIAL</p>
+  <h1>CHIN</h1>
+  <p class="tagline">Dos jugadores, dos carriles y muy poca paciencia.</p>
+  <figure class="scene" data-scene="cover"></figure>
+  <div class="features">
+    <div><span class="ms">group</span>2 jugadores</div>
+    <div><span class="ms">style</span>50 cartas españolas</div>
+    <div><span class="ms">table_restaurant</span>1 mesa</div>
+    <div><span class="ms">poker_chip</span>Fichas (opcional)</div>
+  </div>
+  <div class="credits"><span>Créditos: <b>xBRUCAPOO</b></span><span>V.2.7 · 14 / 12 / 2026</span></div>
+</div>
+
+<!-- ÍNDICE y código de colores -->
+<section class="sec" id="indice">
+  <h2><span>Índice</span><span class="ms">menu_book</span></h2>
+  <div class="index" id="indexList"></div>
+  <div class="legend">
+    <div class="call green"><span class="ms">check_circle</span><div><h4>Verde</h4><p>Correcto o permitido</p></div></div>
+    <div class="call orange"><span class="ms">help</span><div><h4>Naranja</h4><p>Dudas y cosas no recomendables</p></div></div>
+    <div class="call red"><span class="ms">cancel</span><div><h4>Rojo</h4><p>Advertencias y errores</p></div></div>
+    <div class="call blue"><span class="ms">playing_cards</span><div><h4>Celeste</h4><p>Explicaciones y ejemplos</p></div></div>
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="sec" id="s01" data-icon="playing_cards">
+  <h2><span class="num">01</span><span>Bienvenido a CHIN</span></h2>
+  <p class="lead">CHIN es un juego de cartas para <b>dos jugadores</b>, rápido y bastante frenético. No hay turnos: los dos juegan a la vez, intentando deshacerse de sus cartas sobre dos carriles centrales.</p>
+  <h3>El objetivo</h3>
+  <div class="tile"><span class="ms">playing_cards</span><div><b>Gana la ronda</b>Quien se quede primero sin cartas.</div></div>
+  <div class="tile"><span class="ms">back_hand</span><div><b>Estorba al rival</b>Haz CHIN antes que él y oblígalo a cargar con las cartas de los carriles.</div></div>
+  <div class="tile"><span class="ms">emoji_events</span><div><b>Gana la partida</b>Con fichas (opcional): quien llegue a la meta o deje al rival sin fichas.</div></div>
+  <h3>Aviso importante</h3>
+  <p>Estas reglas aclaran inconvenientes que ocurrieron en partidas reales, pero no aclaran cosas muy obvias. Por ejemplo:</p>
+  <ul class="bul">
+    <li>No está permitido romperle la nariz al jugador enemigo.</li>
+    <li>No está permitido meterle un destornillador en los ojos a tu enemigo porque está en «Cartas en mano».</li>
+    <li>Y no está permitido recontrarequeteremil cagarlo a escopetazos porque te hizo un CHIN.</li>
+  </ul>
+  <p>Entre otras cosas obvias que no creemos que sea necesario aclarar.</p>
+</section>
+
+<!-- 02 -->
+<section class="sec" id="s02" data-icon="style">
+  <h2><span class="num">02</span><span>Materiales</span></h2>
+  <p class="lead">Se necesita muy poco: un mazo, una mesa y alguien a quien ganarle. Las fichas son opcionales.</p>
+  <div class="tile"><span class="ms">group</span><div><b>2 jugadores</b>Ni uno más, ni uno menos.</div></div>
+  <div class="tile"><span class="ms">style</span><div><b>50 cartas españolas</b>48 cartas numeradas del 1 al 12 en oros, copas, espadas y bastos, más 2 comodines.</div></div>
+  <div class="tile"><span class="ms">table_restaurant</span><div><b>1 mesa</b>Con lugar para los dos carriles del centro y los espacios de cada jugador.</div></div>
+  <div class="tile"><span class="ms">poker_chip</span><div><b>Fichas (opcional)</b>Normales de tres colores (rojo, verde y azul), blancas y negras. Las que sobran forman la banca.</div></div>
+  <figure class="scene" data-scene="materials" data-note="Los cuatro palos, las tres figuras (10 sota, 11 caballo y 12 rey) y el comodín, tal como se dibujan en este reglamento."></figure>
+  <div class="call orange"><span class="ms">help</span><div><h4>¿Importa el palo?</h4><p>Para las escaleras y para el CHIN solo importa el <b>número</b>. El palo es pura decoración (muy linda, eso sí).</p></div></div>
+  <div class="call joke"><span class="ms">sentiment_very_satisfied</span><div><h4>Sobre los comodines</h4><p>Algunas personas juegan sin ellos. Por experiencia sabemos que es mejor con ellos.</p></div></div>
+</section>
+
+<!-- 03 -->
+<section class="sec" id="s03" data-icon="shuffle">
+  <h2><span class="num">03</span><span>Preparación de la partida</span></h2>
+  <p class="lead">Jugar con fichas es <b>opcional</b>. Sin fichas, salta los pasos 1 y 2: se juegan rondas y cada una tiene su ganador.</p>
+  <ol class="steps">
+    <li><b>Elijan partida y color (con fichas)</b>Partida larga: 10 fichas cada uno. Corta: 5. Cada jugador elige un color (rojo, verde o azul) sin repetirlo.</li>
+    <li><b>Apuesten (con fichas)</b>Cada jugador apuesta antes de la ronda. Una vez que la ronda comienza, la apuesta no se cambia.</li>
+    <li><b>Repartan</b><span>Se mezclan las 50 cartas y se reparten 25 a cada jugador. Cada uno toma su mazo <b>boca abajo</b>.</span></li>
+    <li><b>Abran sus espacios</b>Cada jugador coloca 4 cartas boca arriba delante suyo, sacándolas siempre desde arriba del mazo.</li>
+    <li><b>Marquen que están listos</b>Cada uno pone una carta boca abajo en el centro y deja la mano encima.</li>
+    <li><b>¡3, 2, 1!</b>Cuando ambos estén listos se hace la cuenta regresiva y se dan vuelta las 2 cartas centrales. La ronda comenzó.</li>
+  </ol>
+  <div class="call red"><span class="ms">warning</span><div><h4>La ronda empieza con el «3, 2, 1»</h4><p>Un MITI cometido antes de ese momento tiene un castigo mucho más grande (ver <a href="#s13">sección 13</a>).</p></div></div>
+</section>
+
+<!-- 04 -->
+<section class="sec" id="s04" data-icon="table_restaurant">
+  <h2><span class="num">04</span><span>La mesa y las cartas</span></h2>
+  <p class="lead">Así queda la mesa justo antes de la cuenta regresiva.</p>
+  <figure class="scene" data-scene="setup" data-note="Cada jugador tiene su mazo y sus 4 espacios. En el centro, una carta boca abajo por jugador: son el inicio de los dos carriles."></figure>
+  <figure class="scene" data-scene="split" data-note="Cómo se dividen tus 25 cartas al empezar."></figure>
+  <h3>Tus 4 espacios</h3>
+  <ul class="bul">
+    <li>Son las cartas con las que juegas. Cuando un espacio queda libre, se repone con la carta de arriba de tu mazo.</li>
+    <li>El límite son <b>4 espacios</b>, no 4 cartas: apilando puedes tener más a la vista. Si por accidente ocupas un quinto espacio, es MITI.</li>
+    <li>No se puede cambiar el orden del mazo (la única excepción son los comodines).</li>
+  </ul>
+</section>
+
+<!-- 05 -->
+<section class="sec" id="s05" data-icon="swap_vert">
+  <h2><span class="num">05</span><span>Las escaleras</span></h2>
+  <p class="lead">Sobre cada carril las cartas van en escalera: la que pones debe ser <b>un número más</b> o <b>un número menos</b> que la que está arriba. Puedes subir o bajar cuando quieras.</p>
+  <figure class="scene" data-scene="wheel" data-note="La escalera es un bucle: después del 12 viene el 1, y antes del 1 viene el 12. Toca un número para ver qué puedes poner encima."></figure>
+  <figure class="scene" data-scene="validate" data-note="Sobre un 6 se puede poner un 5 o un 7. Otro 6 no: nunca se repite el número."></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Arriba hay un...</th><th class="green">Puedes poner un...</th><th class="red">No puedes poner un...</th></tr></thead>
+    <tbody>
+      <tr><td>6</td><td class="green">5 o 7</td><td class="red">6, ni ningún otro</td></tr>
+      <tr><td>12</td><td class="green">11 o 1</td><td class="red">12, ni ningún otro</td></tr>
+      <tr><td>1</td><td class="green">12 o 2</td><td class="red">1, ni ningún otro</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 06 -->
+<section class="sec" id="s06" data-icon="timer">
+  <h2><span class="num">06</span><span>Desarrollo de una ronda</span></h2>
+  <p class="lead">Desde el «3, 2, 1» no hay turnos ni pausas para pensar: juega el que ve la jugada primero.</p>
+  <ol class="steps">
+    <li><b>Jugar</b><span>Toma una carta de tus espacios y ponla sobre cualquiera de los dos carriles, respetando la escalera. Se tira <b>una carta a la vez</b>.</span></li>
+    <li><b>Reponer</b>Llena el espacio libre con la carta de arriba de tu mazo.</li>
+    <li><b>Vigilar</b>Si las cartas de arriba de los dos carriles tienen el mismo número, hay oportunidad de CHIN.</li>
+    <li><b>Destrabar</b>Si ninguno puede (o quiere) tirar las cartas disponibles, se hace un saque.</li>
+    <li><b>Ganar</b>El primero que se quede sin ninguna carta gana la ronda.</li>
+  </ol>
+  <div class="call red"><span class="ms">cancel</span><div><h4>Carta equivocada</h4><p>Si tiras una carta que no sigue la escalera, se devuelve. Hacerlo a propósito impide el desarrollo del juego: es MITI.</p></div></div>
+  <h3>Cuando termina la ronda</h3>
+  <p>Si juegan con fichas, se pagan las apuestas (<a href="#s17">sección 17</a>). Si nadie ganó la partida, se vuelven a juntar las 50 cartas y se prepara una ronda nueva.</p>
+  <div class="call green"><span class="ms">check_circle</span><div><h4>Ganar es inmediato</h4><p>Si te quedas sin cartas en tu poder (mazo, mano y espacios), ganas la ronda en el acto, aunque queden cartas en los carriles.</p></div></div>
+  <div class="call green"><span class="ms">check_circle</span><div><h4>Mentir está permitido</h4><p>Con cartas normales puedes tirar un 7 mientras gritas «¡9!». No va contra las reglas. Con el comodín, en cambio, el número que dices es el que vale.</p></div></div>
+</section>
+
+<!-- 07 -->
+<section class="sec" id="s07" data-icon="layers">
+  <h2><span class="num">07</span><span>Los dos carriles</span></h2>
+  <p class="lead">En el centro hay <b>dos pilas de cartas boca arriba</b>. Son compartidas: cualquiera de los dos puede jugar en cualquiera de las dos.</p>
+  <figure class="scene" data-scene="lanes" data-note="Con un 6 y un 12 arriba: el 5 y el 7 van al carril izquierdo; el 11 y el 1, al derecho."></figure>
+  <h3>Cosas que pasan en los carriles</h3>
+  <ul class="bul">
+    <li><b>Dos cartas a la vez en el mismo carril:</b> vale la que quede <b>debajo</b>. Si no se distingue, vale la más <b>centrada</b> en el carril; si tampoco, la que se vea. La otra vuelve a su dueño.</li>
+    <li><b>No se tiran dos cartas pegadas.</b> Una por una.</li>
+    <li><b>Carta voladora:</b> si pones una carta, sale volando y el rival tira otra, la que voló no cuenta.</li>
+    <li><b>Manos lejos:</b> esperan a la altura de tus 4 cartas, nunca por delante (ver <a href="#s15">sección 15</a>).</li>
+  </ul>
+  <h3>Acomodar las cartas</h3>
+  <p>Las cartas centrales deben acomodarse cada cierto tiempo. Acomodarlas sin querer no es infracción. Hacerlo <b>a propósito para trabar o entorpecer</b> la partida es MITI.</p>
+</section>
+
+<!-- 08 -->
+<section class="sec" id="s08" data-icon="bolt">
+  <h2><span class="num">08</span><span>¡CHIN!</span></h2>
+  <p class="lead">La jugada que le da nombre al juego. Ocurre cuando las cartas de arriba de los dos carriles tienen <b>el mismo número</b>, sin importar el palo.</p>
+  <h3>Cómo se hace</h3>
+  <p>Pon una mano en cada carril y grita <b>«¡CHIN!»</b> antes que tu rival. Lo recomendable es apoyar <b>las dos al mismo tiempo</b>. No hace falta tapar la carta: con tocarla un 1 % ya cuenta.</p>
+  <figure class="scene" data-scene="chin" data-note="A la izquierda, la forma recomendada. A la derecha, una mano primero y la otra después: está permitido, pero le regalas tiempo a tu rival." data-note-narrow="Arriba, la forma recomendada. Abajo, una mano primero y la otra después: está permitido, pero le regalas tiempo a tu rival."></figure>
+  <h3>Qué consecuencia tiene</h3>
+  <p>Tu rival se lleva <b>todas las cartas de los dos carriles</b> y las pone al fondo de su mazo. Si ya no tenía mazo, esas cartas pasan a ser su nuevo mazo (y si jugaba con cartas en mano, vuelve a la mesa: <a href="#s12">sección 12</a>). Con los carriles vacíos, se hace un saque.</p>
+  <figure class="scene" data-scene="consequence" data-note="Ejemplo: así se paga un CHIN, paso a paso."></figure>
+  <div class="call green"><span class="ms">check_circle</span><div><h4>El CHIN no es obligatorio</h4><p>Cuando aparece la coincidencia puedes hacer CHIN o tirar una carta que siga la escalera para evitarlo.</p></div></div>
+  <div class="call red"><span class="ms">warning</span><div><h4>Con comodines no hay CHIN</h4><p>Un comodín nunca forma CHIN, ni siquiera con el número que se le asignó.</p></div></div>
+</section>
+
+<!-- 09 -->
+<section class="sec" id="s09" data-icon="gavel">
+  <h2><span class="num">09</span><span>CHIN ilegal y disputas</span></h2>
+  <h3>CHIN ilegal</h3>
+  <p>Solo hay CHIN ilegal si <b>se grita «CHIN»</b> y además ocurre una de estas dos cosas:</p>
+  <ol class="nums">
+    <li><b>No se hizo correctamente</b> (por ejemplo, sin una mano en cada carril).</li>
+    <li><b>No había dos cartas del mismo número</b> arriba de los carriles.</li>
+  </ol>
+  <p>Quien lo hizo recibe un MITI.</p>
+  <div class="call green"><span class="ms">check_circle</span><div><h4>Tocar sin gritar no es CHIN ilegal</h4><p>Si tocas los dos carriles pero no gritas «CHIN», no hay MITI.</p></div></div>
+  <div class="call red"><span class="ms">cancel</span><div><h4>Falsa alarma</h4><p>Los carriles muestran un 4 y un 5, y gritas CHIN de puro nervio. Hay 9 cartas entre los dos carriles: se descuenta 1, te llevas 4 de las 8 al fondo de tu mazo y las otras 4 vuelven de a 2 a cada carril (la descontada, a cualquiera). Después, saque.</p></div></div>
+  <h3>¿Quién cantó primero?</h3>
+  <p>Cuando los dos aseguran haber hecho el CHIN primero:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Situación</th><th>Qué se hace</th></tr></thead>
+    <tbody>
+      <tr><td class="green"><b>Coinciden en quién fue primero</b></td><td>Vale su CHIN: el otro se lleva las cartas de los dos carriles.</td></tr>
+      <tr><td class="green"><b>Coinciden en que fue empate</b></td><td>Nadie se lleva nada. Las cartas del centro se quedan y se hace un saque encima.</td></tr>
+      <tr><td class="red"><b>No se ponen de acuerdo</b></td><td>MITI para los dos: las cartas de ambos carriles se reparten en partes iguales.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="call orange"><span class="ms">help</span><div><h4>Ni el grito ni las manos mandan solos</h4><p>¿Uno puso las manos antes y el otro gritó antes? ¿Cada uno alcanzó un solo carril y los dos gritaron? <b>Decide el acuerdo.</b> Si no lo hay, MITI para los dos: con 11 cartas se descuenta 1, cada uno se lleva 5 y después, saque.</p></div></div>
+  <div class="call joke"><span class="ms">sentiment_very_satisfied</span><div><h4>Consejo de convivencia</h4><p>Ponerse de acuerdo sale más barato que perder una amistad. Y que perder 5 cartas.</p></div></div>
+</section>
+
+<!-- 10 -->
+<section class="sec" id="s10" data-icon="theater_comedy">
+  <h2><span class="num">10</span><span>Comodines</span></h2>
+  <p class="lead">Si te sale un comodín, no te alarmes: no es un error. Son tan especiales que solo hay 2 en todo el mazo.</p>
+  <h3>Qué puede hacer</h3>
+  <ul class="bul">
+    <li>Hacerse pasar por <b>cualquier número válido</b> en ese momento. Con un 6 arriba, puede valer 5 o 7.</li>
+    <li>Cada vez que lo tiras <b>se gasta</b>. Si vuelve a tu mazo por un CHIN o un MITI, puedes usarlo de nuevo.</li>
+    <li>Es la única carta que puedes <b>guardar al final de tu mazo</b> cuando quieras.</li>
+    <li>Puedes <b>terminar la ronda</b> con un comodín.</li>
+  </ul>
+  <h3>Cómo se activa</h3>
+  <figure class="scene" data-scene="joker" data-note="Los tres pasos, en este orden. Decir «7» a las apuradas y tirarlo no sirve."></figure>
+  <div class="call red"><span class="ms">warning</span><div><h4>Si lo activas mal</h4><p>El comodín queda inhabilitado y <b>va a los descartes</b>: ningún CHIN ni MITI lo recupera. Vuelve en la ronda siguiente.</p></div></div>
+  <div class="call orange"><span class="ms">help</span><div><h4>¿Puedo arrepentirme?</h4><p>Puedes cambiar el número mientras <b>no hayas tirado</b> la carta. Una vez lanzada, ese es su valor y la escalera sigue a partir de él.</p></div></div>
+  <div class="call green"><span class="ms">check_circle</span><div><h4>Salvado por el comodín</h4><p>Hay un 6 y no tienes ni 5 ni 7. Sin comodín, solo te queda esperar a que tu rival tire uno. Con comodín: lo levantas, dices «¡Siete!» y lo tiras.</p></div></div>
+</section>
+
+<!-- 11 -->
+<section class="sec" id="s11" data-icon="replay">
+  <h2><span class="num">11</span><span>Saques</span></h2>
+  <p class="lead">Se hace un saque, el mismo ritual del inicio, cuando ninguno puede (o quiere) tirar y <b>siempre después de un MITI</b>.</p>
+  <figure class="scene" data-scene="saque" data-note="El saque en tres momentos. Las cartas nuevas van encima de las que ya estaban en cada carril."></figure>
+  <p>Hay que <b>respetar el tiempo del saque</b>: quien lo haga mal recibe un MITI.</p>
+  <h3>Saque ilegal</h3>
+  <p>Si en el saque sale un <b>comodín</b> en cualquiera de los dos carriles, las 2 cartas del saque se descartan (quedan fuera de la ronda) y se rehace.</p>
+  <h3>Si solo uno se quedó sin mazo</h3>
+  <p>El jugador que todavía tiene mazo pone <b>las 2 cartas</b> del centro.</p>
+  <h3>Muerte Súbita: los dos sin mazo</h3>
+  <p>Si hace falta un saque y ninguno tiene mazo, pero ambos conservan cartas:</p>
+  <figure class="scene" data-scene="sudden" data-note="Se retiran y mezclan las cartas centrales, y cada uno recibe una al azar como carta de saque. Si hay que repetirlo y no quedan cartas en el centro, salen de la pila de cartas viejas apartada en la mesa."></figure>
+  <div class="call red"><span class="ms">warning</span><div><h4>Lo descartado, descartado está</h4><p>Comodines inhabilitados y cartas de saques ilegales <b>no vuelven</b> durante la ronda.</p></div></div>
+</section>
+
+<!-- 12 -->
+<section class="sec" id="s12" data-icon="visibility_off">
+  <h2><span class="num">12</span><span>Cartas en mano y última carta</span></h2>
+  <h3>Cartas en mano</h3>
+  <p>Cuando se te acaba el mazo puedes levantar las cartas de tus espacios, como si estuvieras jugando al 150, para que solo tú las veas.</p>
+  <p>No es obligatorio, pero es muy recomendable: tu rival no podrá verlas ni anticipar tus movimientos.</p>
+  <div class="call red"><span class="ms">warning</span><div><h4>Si las levantas, avisa</h4><p>Tienes que decir <b>«Cartas en mano»</b>. Si tiras una carta teniéndolas en la mano sin haberlo dicho, recibes un MITI. Sujétalas a la altura donde estaban tus 4 cartas.</p></div></div>
+  <div class="call green"><span class="ms">check_circle</span><div><h4>¿Y si recibo cartas?</h4><p>Si un CHIN o un MITI te da cartas, <b>vuelves a la mesa</b>: las de tu mano regresan a los espacios, completas los 4 y el resto es tu nuevo mazo.</p></div></div>
+  <figure class="scene" data-scene="inhand" data-note="Sin mazo: tus cartas pasan de la mesa a tu mano."></figure>
+  <h3>Última carta</h3>
+  <p>Cuando te queda una sola carta en total (mazo, mano y espacios) tienes que decir <b>«¡Última carta!»</b> en cualquier momento <b>antes de tirarla</b>. Si la tiras sin decirlo, recibes un MITI: todavía no ganaste y la ronda sigue.</p>
+  <div class="call red"><span class="ms">cancel</span><div><h4>Casi, casi</h4><p>Te queda un 3, el carril muestra un 4 y lo tiras en silencio, saboreando la victoria. Tu rival sonríe: es MITI.</p></div></div>
+  <div class="call joke"><span class="ms">sentiment_very_satisfied</span><div><h4>Recordatorio</h4><p>Gritar «última carta» no da mala suerte. No gritarlo, sí.</p></div></div>
+</section>
+
+<!-- 13 -->
+<section class="sec" id="s13" data-icon="stacks">
+  <h2><span class="num">13</span><span>MITI</span></h2>
+  <p class="lead">El castigo de CHIN. El culpable se lleva <b>la mitad de la suma de las cartas de los 2 carriles</b>.</p>
+  <h3>Cuándo ocurre</h3>
+  <p>Por un CHIN ilegal, una disputa de CHIN sin acuerdo o cualquier infracción.</p>
+  <ol class="steps">
+    <li><b>Juntar y contar</b>Se juntan las cartas de los dos carriles y se cuentan.</li>
+    <li><b>Hacerlo par</b>Si el total es impar, se descuenta 1 carta.</li>
+    <li><b>Repartir</b><span><b>Un culpable:</b> se lleva la mitad; la otra mitad se divide otra vez entre los dos carriles, lo más parejo posible, y la descontada va a uno de ellos. <b>Los dos:</b> cada uno se lleva una mitad. Lo que te llevas va al fondo del mazo.</span></li>
+    <li><b>Saque</b><span>Después de un MITI <b>siempre</b> se hace un saque.</span></li>
+  </ol>
+  <figure class="scene" data-scene="miti" data-note="MITI a un solo jugador con 13 cartas: se descuenta 1, se lleva 6 y las otras 6 vuelven de a 3 a cada carril (más la descontada). Después, saque."></figure>
+  <!-- Calculadora: ayuda extra de la web para repartir un MITI -->
+  <div class="calc">
+    <h4>Calcula tu MITI</h4>
+    <div class="calc-row">
+      <label>Cartas en el carril izquierdo<input type="number" id="mitiL" min="0" max="48" value="7" inputmode="numeric"></label>
+      <label>Cartas en el carril derecho<input type="number" id="mitiR" min="0" max="48" value="6" inputmode="numeric"></label>
+      <label>¿Quién tiene la culpa?<select id="mitiWho"><option value="1">Un jugador</option><option value="2">Los dos</option></select></label>
+    </div>
+    <output id="mitiOut" aria-live="polite"></output>
+  </div>
+  <div class="call red"><span class="ms">warning</span><div><h4>MITI antes de que empiece la ronda</h4><p>Si la infracción ocurre antes del primer «3, 2, 1», el culpable recibe <b>la mitad de las cartas de su rival</b>. Se cuentan las 25 (incluidas las 4 visibles): son 12, y se toman del mazo.</p></div></div>
+</section>
+
+<!-- 14 -->
+<section class="sec" id="s14" data-icon="layers">
+  <h2><span class="num">14</span><span>Stackear</span></h2>
+  <p class="lead">Si tienes cartas del <b>mismo número</b> en tus espacios, puedes apilarlas una encima de otra. No hay límite: si te salen cuatro seis, van los cuatro en una pila.</p>
+  <figure class="scene" data-scene="stack" data-note="Dos seises ocupan un solo espacio y el que queda libre se repone desde el mazo."></figure>
+  <h3>Para qué sirve</h3>
+  <ul class="bul">
+    <li>Liberas un espacio y ves <b>una carta más</b>, que se saca de tu mazo.</li>
+    <li>Los <b>comodines</b> también se pueden stackear, pero <b>solo entre ellos</b>.</li>
+    <li>Stackear no permite tirar varias cartas juntas: se tira <b>una a la vez</b> y las demás siguen en la pila.</li>
+    <li>El espacio sigue <b>ocupado</b> hasta que la pila se vacía; recién ahí se repone.</li>
+    <li>Con <b>cartas en mano</b> no hay mazo: stackear no te da cartas nuevas.</li>
+  </ul>
+  <div class="call blue"><span class="ms">playing_cards</span><div><h4>Espacios: 6, 6, 9, 2</h4><p>Apilas los dos 6. Te queda un espacio libre, sacas la carta de arriba de tu mazo y ahora tienes 5 cartas a la vista en 4 espacios.</p></div></div>
+</section>
+
+<!-- 15 -->
+<section class="sec" id="s15" data-icon="rule">
+  <h2><span class="num">15</span><span>Reglas generales e infracciones</span></h2>
+  <p class="lead">Romper una regla es una infracción, y las infracciones se castigan con <b>MITI</b>.</p>
+  <h3>Respeto en la mesa</h3>
+  <ul class="bul">
+    <li>No está permitido tocar las cartas de tu oponente.</li>
+    <li>No se puede perturbar el juego del rival de mala forma (molestarlo, pegarle, etc.). Solo se tolera si es en joda leve.</li>
+    <li>No se puede cambiar el orden de los mazos.</li>
+  </ul>
+  <h3>¿Dónde van las manos?</h3>
+  <p>Esperan <b>a la altura de tus 4 cartas</b>: encima de ellas o algo detrás, <b>nunca por delante</b>. Con cartas en mano se respeta esa misma altura.</p>
+  <figure class="scene" data-scene="hands" data-note="Solo se pasa el límite para tirar una carta o hacer CHIN."></figure>
+  <h3>¡ALTO! Se cayó una carta</h3>
+  <p>Si se te cae una carta de la mesa puedes gritar <b>«¡ALTO!»</b> (no es obligatorio). Tu rival debe levantar las manos y no puede tocar nada de la mesa: si lo hace, recibe un MITI. Se reanuda con la cuenta <b>«3, 2, 1»</b>.</p>
+  <p>Gritar «ALTO» sin justificación también es MITI. No, no sirve para frenar un CHIN que estás por perder.</p>
+  <h3>Jugador inactivo (AFK)</h3>
+  <ul class="bul">
+    <li>Mientras el otro jugador está AFK, no puedes tocar la mesa.</li>
+    <li>Si está inactivo <b>sin causa justificada</b>, puedes seguir jugando sin ninguna sanción.</li>
+    <li>Es justificado lo que <b>los dos</b> consideren así. Por ejemplo, una emergencia que obliga a irse 3 minutos.</li>
+  </ul>
+</section>
+
+<!-- 16 -->
+<section class="sec" id="s16" data-icon="poker_chip">
+  <h2><span class="num">16</span><span>Las fichas (opcional)</span></h2>
+  <p class="lead">Jugar con fichas es <b>opcional</b>. Si las usan, convierten una ronda suelta en una partida con tensión, orgullo y ruina económica de mentira.</p>
+  <h3>Dos tipos de partida</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Partida</th><th>Fichas iniciales</th><th>Puntos para ganar</th></tr></thead>
+    <tbody><tr><td><b>Larga</b></td><td>10</td><td>50</td></tr><tr><td><b>Corta</b></td><td>5</td><td>25</td></tr></tbody>
+  </table></div>
+  <h3>Tipos de fichas</h3>
+  <figure><svg id="chips" viewBox="0 0 600 120" role="img" aria-label="Fichas roja, verde y azul; blanca que vale 1; negra que vale 5" style="width:100%;height:auto"></svg><figcaption>Los tres tipos de fichas.</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Ficha</th><th>Cómo se consigue</th><th>Cuánto vale</th></tr></thead>
+    <tbody>
+      <tr><td><b>Normal</b> (rojo, verde o azul)</td><td>10 (larga) o 5 (corta) al empezar; después, ganando apuestas.</td><td>1 punto</td></tr>
+      <tr><td><b>Blanca</b></td><td>1 por cada ronda seguida ganada, desde la segunda.</td><td>1 punto</td></tr>
+      <tr><td><b>Negra</b></td><td>1 cuando apuestas todo y ganas.</td><td><b>5</b> puntos</td></tr>
+    </tbody>
+  </table></div>
+  <div class="call blue"><span class="ms">info</span><div><h4>Todas suman</h4><p>Se cuentan <b>puntos</b>, no fichas: una negra vale 5. Blancas y negras suman para la meta y se pueden apostar.</p></div></div>
+</section>
+
+<!-- 17 -->
+<section class="sec" id="s17" data-icon="emoji_events">
+  <h2><span class="num">17</span><span>Apostar y ganar</span></h2>
+  <h3>Apuestas (solo si juegan con fichas)</h3>
+  <ul class="bul">
+    <li>Antes de cada ronda ambos deben apostar. Con la ronda empezada no se cambia.</li>
+    <li><b>Quien gana</b> recibe <b>el doble de lo que apostó</b> (su apuesta incluida). Con 10 fichas, si apuestas 3 y ganas, quedas con 13.</li>
+    <li><b>Quien pierde</b> pierde lo que apostó.</li>
+    <li>Apostar <b>cero</b> fichas cuenta como apostarlo <b>todo</b>. Si ganas no recibes nada, ni ficha blanca ni negra. Es la opción valiente y nada rentable.</li>
+  </ul>
+  <h3>Ejemplo de una partida larga</h3>
+  <p>Ana juega con azules y Beto con rojas. Los dos empiezan con 10.</p>
+  <figure class="scene" data-scene="match" data-note="Puntos de Ana y Beto ronda a ronda (la meta son 50)."></figure>
+  <div class="tbl"><table id="matchTable">
+    <thead><tr><th>Ronda</th><th>Apuestas (Ana / Beto)</th><th>Gana</th><th>Ana</th><th>Beto</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>3 / 2</td><td>Ana: +3</td><td>13</td><td>8</td></tr>
+      <tr><td>2</td><td>4 / 8 (todo)</td><td>Beto: +8 y negra (+5)</td><td>9</td><td>21</td></tr>
+      <tr><td>3</td><td>9 (todo) / 10</td><td>Ana: +9 y negra (+5)</td><td>23</td><td>11</td></tr>
+      <tr><td>4</td><td>5 / 5</td><td>Ana: +5 y blanca (+1)</td><td>29</td><td>6</td></tr>
+      <tr><td>5</td><td>6 / 6 (todo)</td><td>Ana: +6 y blanca (+1)</td><td><b>36</b></td><td><b>0</b></td></tr>
+    </tbody>
+  </table></div>
+  <h3>Condiciones de victoria</h3>
+  <div class="tile"><span class="ms">emoji_events</span><div><b>Llegar a la meta</b>50 puntos en la partida larga o 25 en la corta.</div></div>
+  <div class="tile"><span class="ms">block</span><div><b>Rival sin fichas</b>Tu oponente se queda en cero.</div></div>
+  <p>En el ejemplo, Ana ganó porque Beto se quedó sin fichas. Beto pidió la revancha.</p>
+  <h3>Si la partida se corta</h3>
+  <p>Si una partida con fichas se cancela o termina repentinamente, gana quien tenga más puntos. La ronda en curso se considera <b>empate</b>: nadie pierde las fichas que apostó.</p>
+</section>
+
+<!-- 18 -->
+<section class="sec" id="s18" data-icon="help">
+  <h2><span class="num">18</span><span>Situaciones especiales</span></h2>
+  <p class="lead">Respuestas rápidas para las discusiones más comunes. Todo lo de esta página sale de las reglas anteriores.</p>
+  <label class="search"><span class="ms">search</span><input type="search" id="search" placeholder="Buscar (ej.: saque, MITI)" aria-label="Buscar una situación"></label>
+  <div class="tbl"><table id="cases">
+    <thead><tr><th>Qué pasó</th><th>Qué se hace</th></tr></thead>
+    <tbody>
+      <tr><td>Hay un 12 y quiero poner un 1.</td><td class="green">Vale: la escalera es un bucle.</td></tr>
+      <tr><td>Hay CHIN, pero prefiero tirar mi carta.</td><td class="green">Vale: el CHIN no es obligatorio.</td></tr>
+      <tr><td>Los dos tiramos a la vez en el mismo carril.</td><td class="green">Vale la carta que quedó debajo.</td></tr>
+      <tr><td>Quedaron encimadas y no se sabe cuál está debajo.</td><td class="orange">La más centrada; si no, la que se vea.</td></tr>
+      <tr><td>El saque dio vuelta dos 4.</td><td class="green">Hay dos números iguales: ¡CHIN!</td></tr>
+      <tr><td>El saque mostró un comodín.</td><td class="red">Saque ilegal: esas 2 cartas salen de la ronda y se rehace.</td></tr>
+      <tr><td>Dije «9» y tiré un 7.</td><td class="green">Permitido con cartas normales.</td></tr>
+      <tr><td>Levanté mal el comodín.</td><td class="red">A descartes hasta la ronda siguiente.</td></tr>
+      <tr><td>Quiero cambiar el número del comodín.</td><td class="orange">Solo si todavía no lo tiraste.</td></tr>
+      <tr><td>Nadie puede tirar.</td><td class="green">Saque.</td></tr>
+      <tr><td>Me quedé sin cartas y quedan cartas en los carriles.</td><td class="green">Ganaste igual.</td></tr>
+      <tr><td>Mi última carta es un comodín.</td><td class="green">Puedes terminar con él (no olvides anunciarla).</td></tr>
+      <tr><td>Me hicieron CHIN y ya no tenía mazo.</td><td class="green">Completas 4 espacios; el resto es tu mazo.</td></tr>
+      <tr><td>Toqué los dos carriles, pero no grité «CHIN».</td><td class="green">No es CHIN ilegal: no hay MITI.</td></tr>
+      <tr><td>Los dos reconocemos quién cantó primero.</td><td class="green">Vale ese CHIN.</td></tr>
+      <tr><td>Uno puso las manos antes y el otro gritó antes.</td><td class="orange">Lo que acuerden; si no, MITI para los dos.</td></tr>
+      <tr><td>Tiré una carta que no seguía la escalera.</td><td class="orange">Se devuelve. A propósito, es MITI.</td></tr>
+      <tr><td>Tiré con las cartas en la mano sin avisar.</td><td class="red">MITI.</td></tr>
+      <tr><td>Se terminó un MITI.</td><td class="green">Siempre se hace un saque.</td></tr>
+    </tbody>
+  </table></div>
+  <p id="noCases" hidden>No hay ninguna situación que coincida con la búsqueda.</p>
+</section>
+
+<!-- 19 -->
+<section class="sec" id="s19" data-icon="lightbulb">
+  <h2><span class="num">19</span><span>Anexo: sugerencias de la casa</span></h2>
+  <div class="call red"><span class="ms">warning</span><div><h4>Esto NO son reglas oficiales</h4><p>Son ideas para problemas que el reglamento todavía no resuelve. Úsenlas solo si los dos jugadores las aceptan <b>antes de empezar</b>.</p></div></div>
+  <div class="tbl"><table>
+    <thead><tr><th class="orange">Problema</th><th>Solución sugerida</th></tr></thead>
+    <tbody>
+      <tr><td class="orange">No se sabe si la carta llegó antes del CHIN.</td><td>Manda lo que tocó primero el carril. Si no hay acuerdo, se trata como disputa.</td></tr>
+      <tr><td class="orange">Falta una carta o se repartió mal.</td><td>Anular la ronda, devolver apuestas y contar el mazo.</td></tr>
+      <tr><td class="orange">Cartas marcadas o dobladas.</td><td>Cambiar de mazo entre rondas.</td></tr>
+      <tr><td class="orange">Anillos, pulseras o uñas de combate.</td><td>Fuera antes de empezar. Las manos lo agradecen.</td></tr>
+      <tr><td class="orange">Suena el teléfono o pasa el gato.</td><td>Pausa de común acuerdo, manos fuera de la mesa.</td></tr>
+      <tr><td class="orange">Un espectador grita «¡CHIN!».</td><td>No cuenta. Y se le pide silencio (con cariño).</td></tr>
+      <tr><td class="orange">Cada saque se cuenta a un ritmo distinto.</td><td>Alternar quién cuenta y marcar siempre el mismo ritmo.</td></tr>
+      <tr><td class="orange">Nadie recuerda cuánto apostó el otro.</td><td>Dejar las fichas apostadas a la vista hasta el final de la ronda.</td></tr>
+      <tr><td class="orange">Discusiones eternas.</td><td>Grabar la partida con el celular: VAR casero.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 20 -->
+<section class="sec" id="s20" data-icon="bolt">
+  <h2><span class="num">20</span><span>Chuleta rápida</span></h2>
+  <p class="lead">Para tener a mano mientras se aprende. Se puede imprimir sola.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Momento</th><th>Recuerda</th></tr></thead>
+    <tbody>
+      <tr><td><b>Inicio</b></td><td>Apostar (si hay fichas), 25 cartas, 4 espacios, 1 al centro, «3, 2, 1».</td></tr>
+      <tr><td><b>Tirar</b></td><td>Un número más o menos (12 y 1 se conectan). Nunca el mismo.</td></tr>
+      <tr><td><b>CHIN</b></td><td>Mismo número en los dos carriles: dos manos a la vez y grito. El rival se lleva todo.</td></tr>
+      <tr><td><b>Comodín</b></td><td>Al pecho, decir número, tirar. No hace CHIN.</td></tr>
+      <tr><td><b>Saque</b></td><td>Si nadie puede o quiere, y después de cada MITI. Con comodín es ilegal.</td></tr>
+      <tr><td><b>MITI</b></td><td>Juntar los 2 carriles (total par): mitad al culpable, resto repartido. Saque.</td></tr>
+      <tr><td><b>Última carta</b></td><td>Avisar antes de tirarla o MITI.</td></tr>
+      <tr><td><b>Ganar</b></td><td>La ronda: sin cartas. Con fichas: 50 (larga) o 25 (corta) puntos, o rival en cero.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- PIE: versión del reglamento y versión de la web (subir la de la web en cada cambio) -->
+<footer class="foot">
+  <span>Reglamento oficial · V.2.7 · 14 / 12 / 2026 · Créditos: xBRUCAPOO</span>
+  <span>Web V.1.3 · 14 / 12 / 2026</span>
+</footer>
+
+</main>
+</div>
+
+</body>
+</html>
